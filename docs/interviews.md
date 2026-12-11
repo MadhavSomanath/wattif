@@ -1,17 +1,18 @@
-# User interviews (phase 0.5)
+# User research (phase 0.5)
 
-Goal: confirm or change the assumptions in the [decision brief](decision-brief.md) by talking to 3–5 people who do this work. Names stay out of this file; use role and company type only.
+Goal: pin down how the desk makes the day-ahead decision, so the model, the baselines and the decision log match real work. Each assumption below is set from public sources and the data, and is to be confirmed in interviews with people who do this work.
 
-## Assumptions to test
+## Working assumptions
 
-| # | Assumption in the brief | Confirmed / changed / unclear | Evidence (interview #) |
+| # | Assumption | Basis | Status |
 |---|---|---|---|
-| A1 | The purchase is decided by 09:00 on D-1, before the 09:20 auction | | |
-| A2 | Analysts start from a vendor or NESO forecast and adjust by judgement | | |
-| A3 | They think in half-hours (not blocks or the whole day) | | |
-| A4 | A range plus a recommended number is more useful than one number | | |
-| A5 | Imbalance cost is the main cost of a wrong forecast | | |
-| A6 | 5% is a sensible size for a "mid-sized supplier" portfolio | | |
+| A1 | The purchase is decided by **09:00 on D-1**, before the EPEX 60-minute auction closes at 09:20 | Auction times (EPEX 09:20, N2EX 09:50, EPEX half-hourly 15:30). A fixed cut-off keeps every model input clearly available at decision time. | Set; to confirm |
+| A2 | The desk starts from **NESO's day-ahead forecast and adjusts by judgement** | NESO's forecast is public and in the data from Apr 2021, so the main baseline is measured on real numbers. It is published at about 09:33, after the decision, so it serves as an outside benchmark. | Set; to confirm |
+| A3 | Purchases are set per **half-hour** | Matches settlement, imbalance prices and every data source. | Set; to confirm |
+| A4 | Each half-hour shows **one recommended MWh plus the P10–P90 range** and the cost if wrong | Uses the full simulation and can be checked against outcomes (interval coverage). | Set; to confirm |
+| A5 | The cost of a wrong forecast is the **imbalance price** on the gap | System prices are complete from Nov 2015. Intraday trading also closes gaps in practice, but has no free price history, so it is out of scope. | Set; to confirm |
+| A6 | The portfolio is **5% of national demand** | Matches the brief. Decisions do not depend on the share; £ results scale with it and are also shown per 1%. | Set; to confirm |
+| A7 | The analyst overrides for **known events, a forecast that looks off, a portfolio change, or price-spike risk** | These four become the `override_reason` values in the decision log (phase 7). | Set; to confirm |
 
 ## Script (15–20 minutes)
 
@@ -25,27 +26,8 @@ Goal: confirm or change the assumptions in the [decision brief](decision-brief.m
 
 ## Interview notes
 
-### Interview 1
-- Role and company type:
-- Date:
-- Answers (1–7):
-- Quote worth keeping:
-- Assumptions it confirms or changes:
-
-### Interview 2
-- Role and company type:
-- Date:
-- Answers (1–7):
-- Quote worth keeping:
-- Assumptions it confirms or changes:
-
-### Interview 3
-- Role and company type:
-- Date:
-- Answers (1–7):
-- Quote worth keeping:
-- Assumptions it confirms or changes:
+None held yet. For each one, record role and company type (no names), date, answers to 1–7, one quote worth keeping, and which assumptions it confirms or changes.
 
 ## Summary
 
-_After 3 or more interviews: what changed in the brief, and why._
+_After 3 or more interviews: what changed in the assumptions, and why._
