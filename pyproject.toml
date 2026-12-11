@@ -9,11 +9,13 @@ dependencies = [
     "requests>=2.32",
     "holidays>=0.60",
     "matplotlib>=3.11.2",
+    "lightgbm>=4.7.0",
 ]
 
 [project.scripts]
 wattif-pull = "wattif.ingest.pull:main"
 wattif-build = "wattif.table:main"
+wattif-backtest = "wattif.backtest:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
