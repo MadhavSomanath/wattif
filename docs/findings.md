@@ -60,3 +60,24 @@ Full tables: [backtest.md](backtest.md). Main window 2024-03 to 2026-12, inputs 
 - Before calibration, the P10–P90 range held only 63% of outcomes against 80% nominal. After shifting each quantile by its last 90 days of misses, it holds 76% (P05–P95: 87% against 90%), inside the ±5-point guardrail. The range is about 3.2 GW wide.
 - Adding wind speed, embedded wind capacity and the morning of D-1 (to 08:00) cut the error from 4.6% to 4.2% and narrowed the range from 3.6 to 3.2 GW. The first version had none of these.
 - Wind is a city-population average; embedded wind farms sit mostly in rural Scotland and the north, so wind-farm sites may help further.
+
+## Phase 4: 1,000 tomorrows
+
+Details: [simulation.md](simulation.md). The simulated ranges match reality: 76.5% of half-hours fall inside the middle 80% and 87.1% inside the middle 90%, the same as the backtest quantiles. The whole-day average lands inside its middle 80% on 77.8% of days, so the link between half-hours is about right. Simulated and actual mean spread are both about £0.4/MWh.
+
+## Phase 5: owner tests
+
+`tests/test_owner.py` trains on 2021–2024 and checks 2025 against what a grid analyst expects. All pass:
+
+- Demand is never negative, even with extreme heat and sun.
+- Saturdays and Sundays are at least 5% below every weekday.
+- Marking a weekday as a bank holiday lowers it by more than 2%.
+- Christmas Day is below every ordinary December day.
+- 5 °C colder winter days raise demand by more than 2%.
+- 300 W/m² more summer midday sun lowers demand by more than 3%.
+- Clock-change days get 46 and 50 half-hours.
+- No future leakage (P11), in `tests/test_model.py`.
+
+Broken-input check: with temperature fed in with its sign flipped, `test_cold_days_higher` fails; restored, all pass.
+
+Weak spot: Christmas Day is forecast too high. The 2021–2024 model put 25 Dec 2025 6% above what happened; the backtest's monthly retrained model was 1.5% high.
