@@ -81,3 +81,13 @@ Details: [simulation.md](simulation.md). The simulated ranges match reality: 76.
 Broken-input check: with temperature fed in with its sign flipped, `test_cold_days_higher` fails; restored, all pass.
 
 Weak spot: Christmas Day is forecast too high. The 2021–2024 model put 25 Dec 2025 6% above what happened; the backtest's monthly retrained model was 1.5% high.
+
+## Phase 6: how much to buy
+
+Details: [decision.md](decision.md). At 5% share, Mar 2024 – Dec 2026, cost against perfect foresight (MID stands in for the day-ahead price):
+
+- WattIf's P75 rule costs £1.23m a year, against £3.24m for the 4-week average, £3.40m for last week and £1.46m for buying WattIf's middle forecast. NESO's forecast, published after the decision, costs £0.89m.
+- Lowest expected cost always buys at an edge of the range, because single pricing makes cost a straight line in the purchase. It cost £1.88m a year, so the P75 rule is the main rule (decided 11 Dec 2026).
+- One day, 8 Jan 2025 (imbalance prices near £2,000/MWh in the evening), is 34% of WattIf's total cost. Without it WattIf costs £0.81m a year against NESO's £0.79m.
+- Guardrail not met: WattIf's worst-5% day costs £22.7k against NESO's £18.1k.
+- Scaling all spreads leaves every decision unchanged; making being short 50% costlier moves the purchase up by about 260 MW nationally and widens the saving over the middle forecast to £1.0m a year.
