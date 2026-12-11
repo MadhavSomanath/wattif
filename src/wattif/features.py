@@ -1,21 +1,23 @@
 """Features for forecasting day D, using only what is known by 09:00 on D-1 (pitfall P11).
 
 What is known at 09:00 on D-1:
-- Demand for every half-hour up to the end of D-2 (NESO's outturn is near real time), so lags of
-  2+ days are safe. D-1 itself is only partly known and is not used.
+- Demand for every half-hour up to the end of D-2, so lags of 2+ days are safe.
+- Demand for the morning of D-1: NESO's live outturn held 08:30 that morning when checked (§5.2).
+  Periods 1-16 (to 08:00 local) are used, leaving an hour's margin.
 - Calendar facts for D (day of week, bank holidays).
 - Weather forecasts issued before 09:00 D-1. The 2-day-ahead run (`*_d2`) for any hour of D was
   issued 48 h before it, so before 09:00 on D-1 for every hour of D. The 1-day-ahead run is not.
-- Embedded solar capacity is published with a 21-day delay, so it is taken from 28 days back.
+- Embedded solar and wind capacity are published with a 21-day delay, so they are taken from 28 days back.
 """
 import numpy as np
 import pandas as pd
 
-WEATHER = ["temp_c", "solar_wm2", "cloud_cover"]
+WEATHER = ["temp_c", "solar_wm2", "cloud_cover", "wind_kmh"]
+MORNING_PERIODS = 16  # D-1 periods known at 09:00, with an hour to spare
 FEATURES = [
     "settlement_period", "day_of_week", "day_of_year", "is_bank_holiday_ew", "is_christmas_period",
-    "lag_2d", "lag_7d", "base_4w", "temp_c", "solar_wm2", "cloud_cover", "temp_day_mean",
-    "solar_capacity_28d",
+    "lag_2d", "lag_7d", "base_4w", "morning_d1", "morning_change", "temp_c", "solar_wm2",
+    "cloud_cover", "wind_kmh", "temp_day_mean", "solar_capacity_28d", "wind_capacity_28d",
 ]
 
 
@@ -54,9 +56,15 @@ def build(t: pd.DataFrame, forecast_weather: bool) -> pd.DataFrame:
     for c in ["lag_2d", "lag_7d", "base_4w"]:
         df[c] = df[c] / df["level"]
 
-    cap = t.groupby("settlement_date")["embedded_solar_capacity_mw"].max()
-    cap.index = pd.to_datetime(cap.index)
-    df["solar_capacity_28d"] = df["date"].map(cap.shift(28, freq="D"))
+    # Morning of D-1 against the same morning a week before it: catches a shift lags of 2+ days miss.
+    morning = df[df["settlement_period"] <= MORNING_PERIODS].groupby("date")["y"].mean()
+    df["morning_d1"] = df["date"].map(morning.shift(1, freq="D")) / df["level"]
+    df["morning_change"] = df["date"].map(morning.shift(1, freq="D") / morning.shift(8, freq="D"))
+
+    for kind in ("solar", "wind"):
+        cap = t.groupby("settlement_date")[f"embedded_{kind}_capacity_mw"].max()
+        cap.index = pd.to_datetime(cap.index)
+        df[f"{kind}_capacity_28d"] = df["date"].map(cap.shift(28, freq="D"))
 
     src = [f"{w}_d2" for w in WEATHER] if forecast_weather else WEATHER
     for w, s in zip(WEATHER, src):

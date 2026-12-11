@@ -16,6 +16,7 @@ def synthetic(days: int = 120, seed: int = 0) -> pd.DataFrame:
     t["nd"] = t["demand_outturn"]
     t["neso_forecast"] = t["demand_outturn"] + rng.normal(0, 300, n)
     t["embedded_solar_capacity_mw"] = 20000.0
+    t["embedded_wind_capacity_mw"] = 6000.0
     for w in features.WEATHER:
         t[w] = rng.normal(10, 3, n)
         t[f"{w}_d2"] = t[w] + rng.normal(0, 1, n)
@@ -27,14 +28,21 @@ def test_no_future_leakage():
     t = synthetic()
     d = pd.Timestamp("2024-03-15")
     before = features.build(t, forecast_weather=True)
+    date = pd.to_datetime(t.settlement_date)
+    # From 09:00 on D-1 (period 19) onward; capacities are daily, so all of D-1 for those.
+    later = (date > d - pd.Timedelta(days=1)) | ((date == d - pd.Timedelta(days=1)) & (t.settlement_period >= 19))
     t2 = t.copy()
-    later = pd.to_datetime(t2.settlement_date) >= d - pd.Timedelta(days=1)
-    t2.loc[later, ["demand_outturn", "nd", "embedded_solar_capacity_mw"]] *= 3
-    t2.loc[later, [f"{w}" for w in features.WEATHER]] += 50  # actual weather is unknown at decision time
+    t2.loc[later, ["demand_outturn", "nd"]] *= 3
+    t2.loc[date >= d - pd.Timedelta(days=1), ["embedded_solar_capacity_mw", "embedded_wind_capacity_mw"]] *= 3
+    t2.loc[later, features.WEATHER] += 50  # actual weather is unknown at decision time
     after = features.build(t2, forecast_weather=True)
     rows = pd.to_datetime(before.settlement_date) == d
     cols = [c for c in features.FEATURES if c not in features.WEATHER + ["temp_day_mean"]] + ["level"]
     pd.testing.assert_frame_equal(before.loc[rows, cols], after.loc[rows, cols])
+    # and the D-1 morning really is used, so the test above is not vacuous
+    t3 = t.copy()
+    t3.loc[(date == d - pd.Timedelta(days=1)) & (t.settlement_period <= 16), "demand_outturn"] *= 3
+    assert (features.build(t3, forecast_weather=True).loc[rows, "morning_d1"] != before.loc[rows, "morning_d1"]).all()
 
 
 def test_quantiles_ordered_and_cover():

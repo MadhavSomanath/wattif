@@ -54,8 +54,9 @@ Stand-ins: MID is the APX Market Index, not the day-ahead auction price. Nationa
 
 Full tables: [backtest.md](backtest.md). Main window 2024-03 to 2026-12, inputs known at 09:00 on D-1.
 
-- WattIf's median is off by 4.6% on average (calibrated), against 7.8% for the 4-week average and 8.1% for last week. It beats both simple baselines by about 40%.
+- WattIf's median is off by 4.2% on average (calibrated), against 7.8% for the 4-week average and 8.1% for last week. It beats both simple baselines by about 45%.
 - NESO's forecast is off by 2.8%. It is published after our decision and is built by a team with more inputs, so WattIf does not match it yet.
-- Weather forecast error costs little: 4.6% with forecasts against 4.5% with actual weather. The gap to NESO is not the weather.
-- Before calibration, the P10–P90 range held only 62% of outcomes against 80% nominal. After shifting each quantile by its last 90 days of misses, it holds 77% (P05–P95: 88% against 90%), inside the ±5-point guardrail.
-- Likely next gains: embedded wind (national demand excludes about 6 GW of embedded wind, and the model has no wind input yet) and the morning's demand on D-1.
+- Weather forecast error costs little: 4.2% with forecasts against 4.0% with actual weather. The gap to NESO is not the weather.
+- Before calibration, the P10–P90 range held only 63% of outcomes against 80% nominal. After shifting each quantile by its last 90 days of misses, it holds 76% (P05–P95: 87% against 90%), inside the ±5-point guardrail. The range is about 3.2 GW wide.
+- Adding wind speed, embedded wind capacity and the morning of D-1 (to 08:00) cut the error from 4.6% to 4.2% and narrowed the range from 3.6 to 3.2 GW. The first version had none of these.
+- Wind is a city-population average; embedded wind farms sit mostly in rural Scotland and the north, so wind-farm sites may help further.

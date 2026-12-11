@@ -11,16 +11,16 @@ Inputs are only what is known at 09:00 on D-1, including 2-day-ahead weather for
 | Last week | 2,048.3 | 8.1 |  |  |  |  |
 | 4-week average | 1,997.5 | 7.8 |  |  |  |  |
 | NESO day-ahead (published after 09:00) | 687.5 | 2.8 |  |  |  |  |
-| WattIf raw (P50) | 1,117.9 | 4.5 | 341.3 | 62.3 | 76.1 | 2,552.3 |
-| WattIf calibrated (P50) | 1,134.8 | 4.6 | 334.0 | 77.4 | 87.6 | 3,571.8 |
+| WattIf raw (P50) | 1,017.9 | 4.1 | 311.6 | 63.3 | 76.6 | 2,394.8 |
+| WattIf calibrated (P50) | 1,044.9 | 4.2 | 307.6 | 76.2 | 87.2 | 3,178.6 |
 
 ### By year
 
 | Year | NESO MAPE (%) | WattIf calibrated P50 MAPE (%) |
 |---|---|---|
-| 2024 | 2.5 | 4.3 |
-| 2025 | 2.7 | 4.8 |
-| 2026 | 3.1 | 4.6 |
+| 2024 | 2.5 | 4.1 |
+| 2025 | 2.7 | 4.2 |
+| 2026 | 3.1 | 4.2 |
 
 ## Same window with near-perfect weather
 
@@ -31,8 +31,8 @@ Actual weather as inputs. The gap to the table above is the cost of weather fore
 | Last week | 2,048.3 | 8.1 |  |  |  |  |
 | 4-week average | 1,997.5 | 7.8 |  |  |  |  |
 | NESO day-ahead (published after 09:00) | 687.5 | 2.8 |  |  |  |  |
-| WattIf raw (P50) | 1,088.0 | 4.4 | 332.5 | 63.3 | 77.3 | 2,552.8 |
-| WattIf calibrated (P50) | 1,107.5 | 4.5 | 327.0 | 78.4 | 88.6 | 3,576.5 |
+| WattIf raw (P50) | 987.9 | 3.9 | 303.0 | 65.0 | 77.8 | 2,404.0 |
+| WattIf calibrated (P50) | 1,011.5 | 4.0 | 300.2 | 77.9 | 88.4 | 3,191.6 |
 
 ## Earlier window with near-perfect weather, 2022-01-01 to 2024-02-29
 
@@ -43,8 +43,8 @@ No archived forecasts exist before 2024-03, so this run is optimistic.
 | Last week | 2,102.3 | 7.9 |  |  |  |  |
 | 4-week average | 2,147.8 | 8.0 |  |  |  |  |
 | NESO day-ahead (published after 09:00) | 612.6 | 2.3 |  |  |  |  |
-| WattIf raw (P50) | 1,044.3 | 4.0 | 329.9 | 55.7 | 71.2 | 2,116.0 |
-| WattIf calibrated (P50) | 1,069.5 | 4.1 | 318.1 | 75.5 | 86.6 | 3,265.2 |
+| WattIf raw (P50) | 882.7 | 3.4 | 273.6 | 61.9 | 76.5 | 2,040.1 |
+| WattIf calibrated (P50) | 899.6 | 3.4 | 268.2 | 76.9 | 87.6 | 2,826.6 |
 
 Notes:
 - NESO's forecast is published at about 09:33 on D-1, after the 09:00 decision, so it uses more information than WattIf. It is the bar to match.

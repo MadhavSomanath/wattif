@@ -21,7 +21,9 @@ CITIES = {
     "glasgow": (55.86, -4.25, 1.0),
     "cardiff": (51.48, -3.18, 0.45),
 }
-VARS = ["temperature_2m", "shortwave_radiation", "cloud_cover"]
+# shortcut: wind is population-weighted like the rest, though embedded wind farms sit mostly in
+# rural Scotland and the north; use wind-farm sites if the wind feature looks weak.
+VARS = ["temperature_2m", "shortwave_radiation", "cloud_cover", "wind_speed_10m"]
 ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
 PREVIOUS = "https://previous-runs-api.open-meteo.com/v1/forecast"
 FIRST_YEAR = 2009
@@ -35,7 +37,9 @@ def pull() -> None:
     for city, (lat, lon, _) in CITIES.items():
         for year in range(FIRST_YEAR, archive_end.year + 1):
             name = f"actual_{city}_{year}"
-            if year < archive_end.year and latest(DIR, name):
+            done = latest(DIR, name)
+            # a file pulled before a variable was added to VARS is pulled again
+            if year < archive_end.year and done and all(v in done.read_text() for v in VARS):
                 continue
             end = min(dt.date(year, 12, 31), archive_end).isoformat()
             r = get(ARCHIVE, {"latitude": lat, "longitude": lon, "start_date": f"{year}-01-01",
@@ -66,5 +70,6 @@ def load() -> pd.DataFrame:
         # add() without fill_value keeps an hour missing (not under-weighted) if any city lacks it.
         out = df if out is None else out.add(df)
     out.columns = [c.replace("temperature_2m", "temp_c").replace("shortwave_radiation", "solar_wm2")
+                   .replace("wind_speed_10m", "wind_kmh")
                    .replace("_previous_day", "_d") for c in out.columns]
     return out
