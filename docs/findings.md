@@ -1,0 +1,51 @@
+# Findings (phase 2)
+
+Six charts of the half-hourly table, made by `uv run python -m wattif.see`. Charts 1–4 use 2023–2025, three full years after the 2022 price shock. Clock-change days are left out. Demand is NESO national demand (ND), which excludes embedded solar and wind.
+
+## 1. Daily shape by season
+
+![Daily demand shape by season](figures/1-daily-shape-by-season.png)
+
+Every season peaks around 17:30–18:00. The winter peak averages 38.7 GW against 26.5 GW in summer, so the same half-hour can need almost 50% more energy in January than in July.
+
+## 2. Weekday vs weekend
+
+![Weekday vs weekend demand](figures/2-weekday-vs-weekend.png)
+
+Weekdays average 27.2 GW, Saturdays 24.2 GW, Sundays 23.8 GW and England & Wales bank holidays 23.0 GW. Most of the gap is the 06:00–09:00 morning ramp, and bank holidays look like Sundays.
+
+## 3. Demand vs temperature
+
+![Daily demand vs temperature](figures/3-demand-vs-temperature.png)
+
+On weekdays below about 15 °C, each degree colder adds about 0.8 GW of average demand. Above 15 °C the line is flat (+0.06 GW per degree), so GB shows little air-conditioning load. The relationship bends, which suits tree models.
+
+## 4. Midday demand vs sunshine
+
+![Midday demand vs sunshine](figures/4-midday-demand-vs-solar.png)
+
+On summer weekdays at 12:00–13:00, each extra 100 W/m² of sunshine cuts national demand by about 1.0 GW (correlation −0.65). Rooftop solar hides demand from the grid (pitfall P4), so the solar forecast matters as much as temperature at midday.
+
+## 5. Yearly trend
+
+![Yearly average demand](figures/5-yearly-trend.png)
+
+National demand fell from 35.9 GW (2009) to 26.2 GW (2025), down 27%. Adding embedded solar and wind back, the fall is 36.6 to 30.2 GW, down 17%, so about a third of the drop is demand moving behind the meter. Both lines have been flat since 2023. Tree models cannot extrapolate a trend (P3), so training will weight recent years or model demand relative to its recent level.
+
+## 6. Imbalance spread vs NESO forecast error
+
+![Imbalance spread by NESO forecast error](figures/6-spread-vs-forecast-error.png)
+
+The expected link holds. When demand came in 2 GW above NESO's day-ahead forecast, the median system price was £11.9/MWh above the market index. When it came in 2 GW below, it was £9.4 below. The grid was short in 58% of half-hours where demand beat the forecast by more than 1 GW, against 41% where it fell short by more than 1 GW.
+
+The link is weak, though: correlation 0.05, and the middle 50% of spreads spans about £40–50 in every bin. Most of the price risk comes from things other than demand error, such as wind and plant outages.
+
+Medians sit at exactly £0 near zero error because in about 7% of half-hours the system price equals the market index.
+
+## What this means for the next phases
+
+- **Phase 3 features:** settlement period, day type (weekday, Saturday, Sunday, bank holiday), temperature with a bend at about 15 °C, solar radiation forecast, embedded solar capacity, and a recent demand level instead of a raw year.
+- **Phase 4 simulation:** sample the spread conditioned on demand error as planned, but keep wide noise around it. Demand error explains only a small part of the spread.
+- **Phase 6 decision:** being short costs a little more than being long (+£11.9 against −£9.4 at 2 GW), so the best purchase may sit slightly above the median forecast. Phase 6 will measure this, not assume it.
+
+Stand-ins: MID is the APX Market Index, not the day-ahead auction price. National demand stands in for a supplier's portfolio.

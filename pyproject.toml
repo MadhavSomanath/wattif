@@ -3,7 +3,13 @@ name = "wattif"
 version = "0.1.0"
 description = "Day-ahead purchase recommendations for a GB electricity supplier"
 requires-python = ">=3.12"
-dependencies = ["pandas>=2.2", "pyarrow>=17", "requests>=2.32", "holidays>=0.60"]
+dependencies = [
+    "pandas>=2.2",
+    "pyarrow>=17",
+    "requests>=2.32",
+    "holidays>=0.60",
+    "matplotlib>=3.11.2",
+]
 
 [project.scripts]
 wattif-pull = "wattif.ingest.pull:main"

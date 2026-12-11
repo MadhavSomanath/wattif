@@ -2,7 +2,7 @@
 
 A day-ahead decision tool for a GB electricity supplier: forecast tomorrow's half-hourly demand as a range, simulate 1,000 possible tomorrows of demand and imbalance prices, and recommend how many MWh to buy for each half-hour. It also logs each decision and its outcome, explains the result in plain words, and checks for drift every night.
 
-Status: data ingest (phase 1). See [docs/decision-brief.md](docs/decision-brief.md) for the product brief and [docs/data-report.md](docs/data-report.md) for what the data covers.
+Status: data exploration (phase 2). See [docs/decision-brief.md](docs/decision-brief.md) for the product brief, [docs/data-report.md](docs/data-report.md) for what the data covers and [docs/findings.md](docs/findings.md) for what it shows.
 
 ## Run
 
