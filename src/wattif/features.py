@@ -16,8 +16,10 @@ WEATHER = ["temp_c", "solar_wm2", "cloud_cover", "wind_kmh"]
 MORNING_PERIODS = 16  # D-1 periods known at 09:00, with an hour to spare
 FEATURES = [
     "settlement_period", "day_of_week", "day_of_year", "is_bank_holiday_ew", "is_christmas_period",
+    "christmas_day_no",
     "lag_2d", "lag_7d", "base_4w", "morning_d1", "morning_change", "temp_c", "solar_wm2",
     "cloud_cover", "wind_kmh", "temp_day_mean", "solar_capacity_28d", "wind_capacity_28d",
+    "solar_mw_est", "solar_change_mw",
 ]
 
 
@@ -37,12 +39,16 @@ def build(t: pd.DataFrame, forecast_weather: bool) -> pd.DataFrame:
     df["date"] = pd.to_datetime(df["settlement_date"])
     df["y"] = target(t)
     df["day_of_year"] = df["date"].dt.day_of_year
+    # 0 on 24 Dec ... 9 on 2 Jan, else -1: each Christmas day behaves differently, one flag is too coarse
+    season = df["date"].dt.year - (df["date"].dt.month == 1)  # early January belongs to last year's Christmas
+    xmas = (df["date"] - pd.to_datetime(season.astype(str) + "-12-24")).dt.days
+    df["christmas_day_no"] = np.where(df["is_christmas_period"].astype(bool), xmas, -1)
 
     by_key = df.set_index(["date", "settlement_period"])["y"]
 
-    def lag(days: int) -> np.ndarray:
+    def lag(days: int, series: pd.Series = by_key) -> np.ndarray:
         key = pd.MultiIndex.from_arrays([df["date"] - pd.Timedelta(days=days), df["settlement_period"]])
-        return by_key.reindex(key).to_numpy()
+        return series.reindex(key).to_numpy()
 
     df["lag_2d"] = lag(2)
     df["lag_7d"] = lag(7)
@@ -70,5 +76,12 @@ def build(t: pd.DataFrame, forecast_weather: bool) -> pd.DataFrame:
     for w, s in zip(WEATHER, src):
         df[w] = t[s].to_numpy()
     df["temp_day_mean"] = df.groupby("date")["temp_c"].transform("mean")
+
+    # Rough embedded solar output (sunshine x capacity), and its change since the same half-hour
+    # last week. lag_7d carries last week's sunshine inside it; this lets the model net it out.
+    # Last week uses actual weather: ERA5 lags about 5 days, so D-7 is available at 09:00 on D-1.
+    solar_actual = pd.Series(t["solar_wm2"].to_numpy(), index=by_key.index)
+    df["solar_mw_est"] = df["solar_wm2"] * df["solar_capacity_28d"] / 1000
+    df["solar_change_mw"] = df["solar_mw_est"] - lag(7, solar_actual) * df["solar_capacity_28d"] / 1000
     df["ratio"] = df["y"] / df["level"]
     return df

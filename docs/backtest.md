@@ -11,16 +11,16 @@ Inputs are only what is known at 09:00 on D-1, including 2-day-ahead weather for
 | Last week | 2,048.3 | 8.1 |  |  |  |  |
 | 4-week average | 1,997.5 | 7.8 |  |  |  |  |
 | NESO day-ahead (published after 09:00) | 687.5 | 2.8 |  |  |  |  |
-| WattIf raw (P50) | 1,017.9 | 4.1 | 311.6 | 63.3 | 76.6 | 2,394.8 |
-| WattIf calibrated (P50) | 1,044.9 | 4.2 | 307.6 | 76.2 | 87.2 | 3,178.6 |
+| WattIf raw (P50) | 1,007.3 | 4.0 | 305.9 | 63.9 | 77.1 | 2,367.2 |
+| WattIf calibrated (P50) | 1,030.7 | 4.1 | 301.7 | 76.7 | 87.8 | 3,131.6 |
 
 ### By year
 
 | Year | NESO MAPE (%) | WattIf calibrated P50 MAPE (%) |
 |---|---|---|
 | 2024 | 2.5 | 4.1 |
-| 2025 | 2.7 | 4.2 |
-| 2026 | 3.1 | 4.2 |
+| 2025 | 2.7 | 4.1 |
+| 2026 | 3.1 | 4.1 |
 
 ## Same window with near-perfect weather
 
@@ -31,8 +31,8 @@ Actual weather as inputs. The gap to the table above is the cost of weather fore
 | Last week | 2,048.3 | 8.1 |  |  |  |  |
 | 4-week average | 1,997.5 | 7.8 |  |  |  |  |
 | NESO day-ahead (published after 09:00) | 687.5 | 2.8 |  |  |  |  |
-| WattIf raw (P50) | 987.9 | 3.9 | 303.0 | 65.0 | 77.8 | 2,404.0 |
-| WattIf calibrated (P50) | 1,011.5 | 4.0 | 300.2 | 77.9 | 88.4 | 3,191.6 |
+| WattIf raw (P50) | 983.2 | 3.9 | 299.4 | 65.1 | 77.9 | 2,361.2 |
+| WattIf calibrated (P50) | 1,004.0 | 4.0 | 296.1 | 78.2 | 88.4 | 3,128.9 |
 
 ## Earlier window with near-perfect weather, 2022-01-01 to 2024-02-29
 
@@ -43,8 +43,8 @@ No archived forecasts exist before 2024-03, so this run is optimistic.
 | Last week | 2,102.3 | 7.9 |  |  |  |  |
 | 4-week average | 2,147.8 | 8.0 |  |  |  |  |
 | NESO day-ahead (published after 09:00) | 612.6 | 2.3 |  |  |  |  |
-| WattIf raw (P50) | 882.7 | 3.4 | 273.6 | 61.9 | 76.5 | 2,040.1 |
-| WattIf calibrated (P50) | 899.6 | 3.4 | 268.2 | 76.9 | 87.6 | 2,826.6 |
+| WattIf raw (P50) | 880.7 | 3.3 | 270.2 | 61.7 | 76.2 | 2,011.8 |
+| WattIf calibrated (P50) | 894.8 | 3.4 | 263.6 | 77.5 | 87.9 | 2,811.2 |
 
 Notes:
 - NESO's forecast is published at about 09:33 on D-1, after the 09:00 decision, so it uses more information than WattIf. It is the bar to match.

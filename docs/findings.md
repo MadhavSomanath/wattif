@@ -54,16 +54,16 @@ Stand-ins: MID is the APX Market Index, not the day-ahead auction price. Nationa
 
 Full tables: [backtest.md](backtest.md). Main window 2024-03 to 2026-12, inputs known at 09:00 on D-1.
 
-- WattIf's median is off by 4.2% on average (calibrated), against 7.8% for the 4-week average and 8.1% for last week. It beats both simple baselines by about 45%.
+- WattIf's median is off by 4.1% on average (calibrated), against 7.8% for the 4-week average and 8.1% for last week. It beats both simple baselines by about 45%.
 - NESO's forecast is off by 2.8%. It is published after our decision and is built by a team with more inputs, so WattIf does not match it yet.
-- Weather forecast error costs little: 4.2% with forecasts against 4.0% with actual weather. The gap to NESO is not the weather.
+- Weather forecast error costs little: 4.1% with forecasts against 4.0% with actual weather. The gap to NESO is not the weather.
 - Before calibration, the P10–P90 range held only 63% of outcomes against 80% nominal. After shifting each quantile by its last 90 days of misses, it holds 76% (P05–P95: 87% against 90%), inside the ±5-point guardrail. The range is about 3.2 GW wide.
-- Adding wind speed, embedded wind capacity and the morning of D-1 (to 08:00) cut the error from 4.6% to 4.2% and narrowed the range from 3.6 to 3.2 GW. The first version had none of these.
+- Adding wind speed, embedded wind capacity and the morning of D-1 (to 08:00) cut the error from 4.6% to 4.2% and narrowed the range from 3.6 to 3.2 GW. The first version had none of these. Solar and Christmas inputs (12 Dec 2026, below) took it to 4.1%.
 - Wind is a city-population average; embedded wind farms sit mostly in rural Scotland and the north, so wind-farm sites may help further.
 
 ## Phase 4: 1,000 tomorrows
 
-Details: [simulation.md](simulation.md). The simulated ranges match reality: 76.5% of half-hours fall inside the middle 80% and 87.1% inside the middle 90%, the same as the backtest quantiles. The whole-day average lands inside its middle 80% on 77.8% of days, so the link between half-hours is about right. Simulated and actual mean spread are both about £0.4/MWh.
+Details: [simulation.md](simulation.md). The simulated ranges match reality: 77.1% of half-hours fall inside the middle 80% and 87.6% inside the middle 90%, the same as the backtest quantiles. The whole-day average lands inside its middle 80% on 78.2% of days, so the link between half-hours is about right. Simulated and actual mean spread are both about £0.4/MWh.
 
 ## Phase 5: owner tests
 
@@ -86,8 +86,22 @@ Weak spot: Christmas Day is forecast too high. The 2021–2024 model put 25 Dec 
 
 Details: [decision.md](decision.md). At 5% share, Mar 2024 – Dec 2026, cost against perfect foresight (MID stands in for the day-ahead price):
 
-- WattIf's P75 rule costs £1.23m a year, against £3.24m for the 4-week average, £3.40m for last week and £1.46m for buying WattIf's middle forecast. NESO's forecast, published after the decision, costs £0.89m.
-- Lowest expected cost always buys at an edge of the range, because single pricing makes cost a straight line in the purchase. It cost £1.88m a year, so the P75 rule is the main rule (decided 11 Dec 2026).
-- One day, 8 Jan 2025 (imbalance prices near £2,000/MWh in the evening), is 34% of WattIf's total cost. Without it WattIf costs £0.81m a year against NESO's £0.79m.
-- Guardrail not met: WattIf's worst-5% day costs £22.7k against NESO's £18.1k.
-- Scaling all spreads leaves every decision unchanged; making being short 50% costlier moves the purchase up by about 260 MW nationally and widens the saving over the middle forecast to £1.0m a year.
+- WattIf's P75 rule costs £1.05m a year, against £3.24m for the 4-week average, £3.40m for last week and £1.36m for buying WattIf's middle forecast. NESO's forecast, published after the decision, costs £0.89m.
+- Lowest expected cost always buys at an edge of the range, because single pricing makes cost a straight line in the purchase. It cost £2.12m a year, so the P75 rule is the main rule (decided 11 Dec 2026).
+- One day, 8 Jan 2025 (imbalance prices near £2,000/MWh in the evening), is 43% of WattIf's total cost. Without it WattIf costs £0.60m a year against NESO's £0.79m.
+- Guardrail not met: WattIf's worst-5% day costs £20.2k against NESO's £18.1k.
+- Scaling all spreads leaves every decision unchanged; making being short 50% costlier moves the purchase up by about 250 MW nationally and widens the saving over the middle forecast to £1.1m a year.
+
+## Sanity check and fixes (12 Dec 2026)
+
+- Cost against perfect foresight is a net figure: WattIf gains in about 45% of half-hours, so the ranking of rules is solid but the exact pounds are not.
+- A few days drive the total. 8 Jan 2025 is the largest: WattIf missed by 3.2 GW while imbalance prices reached about £2,000/MWh; NESO missed by 0.6 GW. The spread model has no view of grid tightness, so spikes are not foreseen.
+- Midday misses tracked the change in sunshine since last week (correlation −0.34, about 400 MW per 100 W/m²): lag_7d carried last week's sunshine and the model could not net it out. Added estimated solar output (sunshine × capacity) and its change since last week; the leftover fell to about 125 MW per 100 W/m². Midday error is still 5.9% against NESO's 4.3%.
+- After that change the Christmas owner test failed by 30 MW. One flag covered 24 Dec–2 Jan; added a day counter (0 on 24 Dec … 9 on 2 Jan). Christmas Day is still forecast 2–6% high.
+
+| | Before | After |
+|---|---|---|
+| Error (MAPE) | 4.2% | 4.1% |
+| WattIf P75 cost, per year at 5% | £1.23m | £1.05m |
+| Without 8 Jan 2025: WattIf vs NESO | £0.81m vs £0.79m | £0.60m vs £0.79m |
+| Worst-5% day: WattIf vs NESO | £22.7k vs £18.1k | £20.2k vs £18.1k |
