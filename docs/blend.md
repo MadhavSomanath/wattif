@@ -24,7 +24,7 @@ One recommendation at about 08:50 UK on D-1. It mixes WattIf's middle forecast w
 
 | | Blend | NESO by 09:00 | WattIf alone |
 |---|---|---|---|
-| Average error | **2.74%** | 2.87% | 4.08% |
+| Average error | **2.73%** | 2.87% | 4.08% |
 | 2024 (from Sep) | 2.25% | 2.28% | 4.09% |
 | 2025 | 2.70% | 2.83% | 4.05% |
 | 2026 | 2.94% | 3.12% | 4.12% |

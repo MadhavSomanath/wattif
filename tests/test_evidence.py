@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from wattif import evidence as E
+from wattif import simulate as S
 
 
 def test_luck_with_prices_lowers_cost_not_error():
@@ -20,3 +21,10 @@ def test_yearly_range():
     noisy = pd.Series(np.random.default_rng(1).normal(0, 10, 364))
     lo, hi = E.yearly_range(noisy, dates)
     assert lo < E.yearly(noisy, dates) < hi
+
+
+def test_realism_spots_days_beyond_the_simulator():
+    q = {c: v for c, v in zip(S.CQ, [90, 92, 96, 100, 104, 108, 110])}
+    day = lambda date, y: [{"settlement_date": date, "settlement_period": p, "y": y, **q} for p in range(1, 49)]
+    out = E.realism(pd.DataFrame(day("2025-01-01", 100.0) + day("2025-01-02", 200.0)), np.eye(50))
+    assert out == {"half_hours": 0.5, "whole_days": 0.5, "beyond": 0.5}

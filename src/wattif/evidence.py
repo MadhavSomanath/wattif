@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import blend, features
+from . import blend, features, simulate
 from .decide import SHARE
 from .ingest.fetch import DATA
 
@@ -63,7 +63,20 @@ def _m(v: float) -> str:
     return f"{'−' if v < 0 else ''}£{abs(v) / 1e6:.2f}m"
 
 
-def report(r: pd.DataFrame) -> str:
+def realism(b: pd.DataFrame, corr_sqrt: np.ndarray) -> dict:
+    """How often real demand fell where the 1,000 days said: per half-hour, per whole day, and beyond their limits."""
+    b = b.dropna(subset=[*simulate.CQ, "y"]).sort_values(["settlement_date", "settlement_period"])
+    limits = simulate.quantile_at(b[simulate.CQ].to_numpy(), np.tile([0.0, 1.0], (len(b), 1)).T)
+    inside = []
+    for _, g in b.groupby("settlement_date"):
+        z = np.random.default_rng(0).standard_normal((simulate.N, corr_sqrt.shape[1])) @ corr_sqrt[:len(g)].T
+        whole = simulate.quantile_at(g[simulate.CQ].to_numpy(), simulate._cdf(z)).mean(axis=1)
+        inside.append(np.quantile(whole, .1) <= g.y.mean() <= np.quantile(whole, .9))
+    return {"half_hours": b.y.between(b.cq10, b.cq90).mean(), "whole_days": np.mean(inside),
+            "beyond": (~b.y.between(limits[0], limits[1])).mean()}
+
+
+def report(r: pd.DataFrame, real: dict) -> str:
     d, calm = r.settlement_date, r[r.settlement_date != WORST]
     rows = [f"| {n} | {error(r, r[f]).mean():.1%} | {(r.y - r[f]).abs().mean():,.0f} | {_m(yearly(cost(r, r[q]), d))} "
             f"| {_m(yearly(cost(calm, calm[q]), calm.settlement_date))} |" for n, (f, q) in METHODS.items()]
@@ -88,6 +101,16 @@ def report(r: pd.DataFrame) -> str:
         f"- WattIf mixes its own forecast with NESO's (blend.md). It was closer than NESO on {closer:.0%} of days.",
         "- NESO's forecast is the version public by 09:00 on D-1. Without it, WattIf alone is clearly less accurate.",
         "- The 4-week average and last week skip holidays here, as WattIf does. decision.md shows the plain versions, over a longer period.", "",
+        "## The recommended amount", "",
+        f"The table above scores the middle forecast. The amount WattIf recommends buying averages {error(r, r.blend_buy).mean():.2%} "
+        f"error, against {error(r, r.blend).mean():.2%} for the middle and {error(r, r.neso).mean():.2%} for NESO's forecast, because "
+        "the buying rule moves off the middle on purpose.", "",
+        "## How close the 1,000 days are to real ones", "",
+        "| Check | Aim | Result |", "|---|---|---|",
+        f"| Half-hours inside the P10 to P90 range | 80% | {real['half_hours']:.1%} |",
+        f"| Whole days inside the simulated P10 to P90 range | 80% | {real['whole_days']:.1%} |",
+        f"| Half-hours beyond anything the simulator can draw | close to 0% | {real['beyond']:.1%} |", "",
+        "The whole-day range is too wide because the link between half-hours was learned from WattIf without NESO.", "",
         "## Pounds second, with their uncertainty", "",
         "How much less WattIf cost per year. Brackets: 95% range from resampling weeks. A range that includes zero means no clear winner.", "",
         f"| WattIf against | All days | Without {WORST} |", "|---|---|---|",
@@ -110,10 +133,11 @@ def report(r: pd.DataFrame) -> str:
 
 
 def main() -> None:
-    r = scorecard(pd.read_parquet(DATA / "processed" / "decisions.parquet"), pd.read_parquet(DATA / "processed" / "halfhourly.parquet"),
-                  pd.read_parquet(blend.OUT))
+    b = pd.read_parquet(blend.OUT)
+    r = scorecard(pd.read_parquet(DATA / "processed" / "decisions.parquet"), pd.read_parquet(DATA / "processed" / "halfhourly.parquet"), b)
+    corr = simulate._sqrt(simulate.fit_correlation(pd.read_parquet(DATA / "processed" / "backtest.parquet")))
     r.to_parquet(OUT, index=False)
-    DOC.write_text(report(r))
+    DOC.write_text(report(r, realism(b, corr)))
     print(f"wrote {OUT} and {DOC}")
 
 
