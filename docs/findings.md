@@ -222,3 +222,9 @@ The blend test was repeated with only what was visible by 09:00 (latest stamp us
 The blend saves 0.15 points (97.5% range 0.11 to 0.20), in all three years, and passes the same mark.
 
 Not yet checked: whether Elexon's 08:45 stamp is also the minute the figures can be downloaded.
+
+## The recommendation now uses the blend (12 Dec 2026)
+
+- `wattif-tomorrow` waits for NESO's 08:45 forecast, mixes it with WattIf's and logs one recommendation. If NESO's is not complete by 08:55 it uses WattIf alone and says so. Plan and result: [blend.md](blend.md).
+- The log marks which one was used: model versions ending in `-blend` include NESO's forecast. The recommendation for 13 Dec 2026 was logged before this change and is WattIf alone.
+- Weather tests move the blend by WattIf's full change, because NESO's forecast cannot react to a weather change that is only imagined.

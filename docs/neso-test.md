@@ -1,5 +1,7 @@
 # Does WattIf plus NESO beat NESO alone?
 
+**Correction, 12 Dec 2026:** NESO's forecast is public by 08:45, not 09:33, so this also applies to the 09:00 decision. See [blend.md](blend.md) for the version in use.
+
 ## Plan (written and committed before the first run, 12 Dec 2026)
 
 **Question:** for a decision made after NESO publishes (about 09:33), is NESO's forecast more accurate with WattIf's help than on its own?

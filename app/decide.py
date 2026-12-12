@@ -7,7 +7,7 @@ import pandas as pd
 import streamlit as st
 
 from wattif import ledger, live
-from wattif.ui import BLUE, GRAY, INK, ORANGE, PINK, STAND_INS, TEAL, Day, card, clock, current_day, headline, hover, imagine, nice, world
+from wattif.ui import AMBER, BLUE, GRAY, GREEN, INK, ORANGE, STAND_INS, Day, card, clock, current_day, headline, hover, imagine, nice, world
 
 DRAWN = 100  # paths drawn out of the 1,000
 WHAT_IFS = {"Cold snap": (-5, 0, -50), "Bright day": (0, 50, 0), "Mild, windy": (4, 0, 50), "Reset": (0, 0, 0)}
@@ -21,7 +21,7 @@ def paths_chart(buy: np.ndarray, paths: np.ndarray, last_week: np.ndarray, date:
     thin = pd.DataFrame(paths[:DRAWN].T, index=c.start).rename_axis("start").melt(ignore_index=False, var_name="path", value_name="MWh").reset_index()
     names = {"buy": ("WattIf recommends", BLUE), "last_week": ("Used last week", INK)}
     if parts is not None:
-        names = {"buy": names["buy"], "neso": ("NESO", TEAL), "alone": ("WattIf without NESO", PINK)}
+        names = {"buy": names["buy"], "neso": ("NESO", GREEN), "alone": ("WattIf without NESO", AMBER)}
     d = c.assign(buy=buy, last_week=last_week, low=np.quantile(paths, 0.1, axis=0), high=np.quantile(paths, 0.9, axis=0))
     if parts is not None:
         d = d.assign(neso=parts.neso.to_numpy(), alone=parts.alone.to_numpy())
@@ -138,7 +138,7 @@ with left:
             more = now.buy.sum() / h.buy.sum() - 1
             st.badge(f"Test only: {now.buy.sum():,.0f} MWh ({more:+.1%}). The real amount is still {h.buy.sum():,.0f} MWh.", color="orange", icon=":material/science:")
         st.altair_chart(paths_chart(h.buy, paths, h.last_week, day.date, now.buy.to_numpy() if any(change) else None,
-                                    real if day.blended and st.session_state.get("parts") else None), width="stretch")
+                                    real if day.blended and st.session_state.get("parts") and not any(change) else None), width="stretch")
     table = blocks(day.date, h.buy, h.paths, h.last_week)
     with card("Least sure hours", "blocks", info="How far off WattIf could be, either way, in 8 of 10 imagined days."):
         st.altair_chart(unsure_chart(table), width="stretch")
@@ -154,11 +154,11 @@ with right:
     with card("Your decision", "decision"):
         decision(day)
     if day.blended:
-        with card("Two forecasts, one number", "parts", info="Middle forecast for the whole day. The mix is reset each month to what worked best on earlier days."):
+        with card("The two forecasts", "parts", info="Middle forecast for the whole day. The mix is reset each month to what worked best on earlier days."):
             a, b = st.columns(2)
             a.metric("NESO", f"{real.neso.sum() / 1000:.1f}k")
             b.metric("WattIf alone", f"{real.alone.sum() / 1000:.1f}k")
-            st.toggle("Show both on the chart", key="parts")
+            st.toggle("Show both on the chart", key="parts", disabled=any(change))
     elif not day.example:
         with card("NESO not included", "parts", "Made from WattIf's own forecast only, which has been less accurate."):
             pass

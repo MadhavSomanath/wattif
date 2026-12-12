@@ -87,7 +87,7 @@ def report(r: pd.DataFrame) -> str:
         f"| Method | Average error | Average miss (MW) | Cost per year | Cost per year without {WORST} |", "|---|---|---|---|---|", *rows, "",
         f"- WattIf mixes its own forecast with NESO's (blend.md). It was closer than NESO on {closer:.0%} of days.",
         "- NESO's forecast is the version public by 09:00 on D-1. Without it, WattIf alone is clearly less accurate.",
-        "- The 4-week average and last week skip holidays here, as WattIf does. Over all days the plain versions in decision.md cost more (£3.24m and £3.40m); without 2025-01-08 they cost slightly less.", "",
+        "- The 4-week average and last week skip holidays here, as WattIf does. decision.md shows the plain versions, over a longer period.", "",
         "## Pounds second, with their uncertainty", "",
         "How much less WattIf cost per year. Brackets: 95% range from resampling weeks. A range that includes zero means no clear winner.", "",
         f"| WattIf against | All days | Without {WORST} |", "|---|---|---|",

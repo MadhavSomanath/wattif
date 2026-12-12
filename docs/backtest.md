@@ -10,7 +10,7 @@ Inputs are only what is known at 09:00 on D-1, including 2-day-ahead weather for
 |---|---|---|---|---|---|---|
 | Last week | 2,048.3 | 8.1 |  |  |  |  |
 | 4-week average | 1,997.5 | 7.8 |  |  |  |  |
-| NESO day-ahead (published after 09:00) | 687.5 | 2.8 |  |  |  |  |
+| NESO day-ahead (final version) | 687.5 | 2.8 |  |  |  |  |
 | WattIf raw (P50) | 1,005.1 | 4.0 | 305.0 | 63.5 | 76.9 | 2,336.3 |
 | WattIf calibrated (P50) | 1,026.9 | 4.1 | 300.2 | 77.1 | 87.8 | 3,136.7 |
 
@@ -30,7 +30,7 @@ Actual weather as inputs. The gap to the table above is the cost of weather fore
 |---|---|---|---|---|---|---|
 | Last week | 2,048.3 | 8.1 |  |  |  |  |
 | 4-week average | 1,997.5 | 7.8 |  |  |  |  |
-| NESO day-ahead (published after 09:00) | 687.5 | 2.8 |  |  |  |  |
+| NESO day-ahead (final version) | 687.5 | 2.8 |  |  |  |  |
 | WattIf raw (P50) | 979.9 | 3.9 | 298.3 | 64.8 | 77.9 | 2,328.4 |
 | WattIf calibrated (P50) | 999.0 | 4.0 | 294.5 | 78.2 | 88.5 | 3,132.2 |
 
@@ -42,12 +42,12 @@ No archived forecasts exist before 2024-03, so this run is optimistic.
 |---|---|---|---|---|---|---|
 | Last week | 2,102.3 | 7.9 |  |  |  |  |
 | 4-week average | 2,147.8 | 8.0 |  |  |  |  |
-| NESO day-ahead (published after 09:00) | 612.6 | 2.3 |  |  |  |  |
+| NESO day-ahead (final version) | 612.6 | 2.3 |  |  |  |  |
 | WattIf raw (P50) | 904.5 | 3.4 | 277.7 | 60.9 | 75.5 | 1,976.2 |
 | WattIf calibrated (P50) | 917.5 | 3.5 | 270.5 | 76.5 | 87.5 | 2,794.1 |
 
 Notes:
-- NESO's forecast is published at about 09:33 on D-1, after the 09:00 decision, so it uses more information than WattIf. It is the bar to match.
+- NESO's forecast is shown in its final version. Most of it is public by 08:45 on D-1, before the 09:00 decision; see blend.md.
 - Pinball loss is averaged over the quantiles 0.05, 0.1, 0.25, 0.5, 0.75, 0.9 and 0.95.
 - Nominal coverage is 80% for P10–P90 and 90% for P05–P95.
 - Calibrated: each quantile is shifted by how it missed over the previous 90 days of out-of-sample predictions (made before the month starts). Phase 4 uses the calibrated quantiles.

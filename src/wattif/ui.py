@@ -14,7 +14,7 @@ from .ingest.calendar import settlement_calendar
 from .ingest.fetch import DATA
 from .live import UK
 
-BLUE, ORANGE, GRAY, INK, CARD, TEAL, PINK = "#4c9aff", "#e07b3c", "#9aa4b0", "#e8ecf1", "#1a2028", "#2bb59a", "#d36ba6"  # the theme is in .streamlit/config.toml
+BLUE, ORANGE, GRAY, INK, CARD, GREEN, AMBER = "#4c9aff", "#e07b3c", "#9aa4b0", "#e8ecf1", "#1a2028", "#199e70", "#c98500"  # the theme is in .streamlit/config.toml
 NESO = "NESO's forecast"
 MWH = 0.5 * SHARE  # national MW to the supplier's MWh per half-hour
 PROCESSED = DATA / "processed"

@@ -34,7 +34,7 @@ def track_record(errors: pd.DataFrame, costs: pd.DataFrame, gap: tuple[float, fl
     right.markdown("**What being wrong cost per year**")
     right.altair_chart(bars(costs.sum() * 365 / len(costs), money, "Cost per year"), width="stretch")
     if gap[0] < 0 < gap[1]:
-        right.caption(f"WattIf against NESO is too close to call: anywhere from {money(-gap[0])} worse to {money(gap[1])} better. "
+        right.caption(f"WattIf against NESO is too close to call: anywhere from £{-gap[0] / 1e6:.2f}m worse to £{gap[1] / 1e6:.2f}m better a year. "
                       "Cost also depends on luck with prices, so trust the error more.")
     else:
         right.caption(f"WattIf against NESO: between {money(gap[0])} and {money(gap[1])} saved.")
