@@ -4,11 +4,11 @@
 
 WattIf simulates 1,000 ways tomorrow could unfold, half-hour by half-hour. It lets you change the weather to see what would happen, and recommends how much electricity to buy across all of those possible days.
 
-**[Try it on a map of Great Britain](https://madhavsomanath.github.io/wattif/)**: replay a past day, change the weather, and see what really happened.
+**[Open the live map](https://madhavsomanath.github.io/wattif/)** to replay a past day, change the weather, and see what really happened.
 
-![WattIf: possible days unfolding, a cold-snap test, and the recommendation against actual use](docs/figures/wattif.gif)
+[![The live map: a day plays over Great Britain, the weather is changed, then the plan is compared with what was used](docs/figures/map.gif)](https://madhavsomanath.github.io/wattif/)
 
-*An animated walkthrough using WattIf's figures for 9 December 2026, replayed with only the data available that morning.*
+*A recording of the live page replaying 18 November 2026. WattIf's miss that day was about typical.*
 
 ## The situation it models
 
@@ -27,6 +27,51 @@ A single forecast shows one version of that day. WattIf shows the spread of days
 | **What comes back** | The cost of that decision across all 1,000 days |
 
 It covers one day ahead, and demand and price gaps only. It doesn't model power stations, the network or other countries' supply, and buying more or less doesn't move the simulated price.
+
+## The live map
+
+The map lets anyone use the world model without installing anything or knowing the energy market. It answers one question: how much electricity will Britain need tomorrow, and what changes that?
+
+### What you can do
+
+**See the day before it happens.** The clock runs from midnight to midnight. A short line says what is going on, such as "Britain is waking up". The orange line is how much WattIf would buy, and the shaded area is where the day is most likely to land.
+
+![The day before: the plan for 18 November 2026 at 17:30](docs/figures/map-forecast.png)
+
+**Change the weather.** Make it colder, warmer, sunnier, cloudier or windier. Here, 5° colder raises the amount from 790 to 839 GWh. The dotted line is the plan before the change.
+
+![The same day made 5 degrees colder](docs/figures/map-colder.png)
+
+**See what really happened.** White is what Britain used: 801 GWh, so the plan was 11 GWh short. The map now shows where wind supplied more of the electricity, and power moving to and from neighbouring countries.
+
+![What really happened on 18 November 2026](docs/figures/map-happened.png)
+
+You can pick any of 830 days, or jump to the coldest, the hottest or a random one. Each day has its own link, such as [8 January 2025](https://madhavsomanath.github.io/wattif/#2025-01-08).
+
+### How it is made
+
+1. **Replay each day.** For every tested day, the model gets only what was public by 09:00 the morning before.
+2. **Run it six times.** Once with the real forecast and once for each weather change, with 1,000 simulated days each time.
+3. **Check it.** The plan must match the one in the published test results. If any day differs, the build stops.
+4. **Add what happened.** Real demand, regional wind and cable flows are joined on afterwards. That day's plan never uses them.
+5. **Save and publish.** Each day becomes one small file, about 9 MB for all of them. GitHub Pages serves the page and the files.
+
+`uv run wattif-site` does steps 1 to 4 and writes the files. The page only displays them and never works out a forecast itself.
+
+### Why it works this way
+
+| Choice | Reason |
+|---|---|
+| **One screen, few numbers** | It shows the world model at work. Accuracy, costs and method are in this README and the [evidence](docs/evidence.md). |
+| **One line and a shaded area** | An earlier version drew dozens of simulated days. They were hard to read, and the shaded area shows the same spread. |
+| **All of Britain, not one supplier** | National totals need no explanation. The dashboard scales the same plan down to one supplier with 5% of demand. |
+| **No demand by town or region** | WattIf forecasts Britain as a whole, so regional figures would be invented. |
+| **"What really happened" is separate** | It keeps what was known before the day apart from what was only known after it. |
+| **Answers worked out beforehand** | The page opens quickly, costs nothing to host, and always matches the tested results. |
+| **Past days only** | Each one can be compared with what really happened. Showing the real tomorrow would need the morning run to be automatic. |
+| **A warning on extreme weather** | WattIf has rarely seen days below 0° or above about 23° on average. There, the page says the real change could be bigger. |
+
+**What is drawn for effect:** the snow, wind, cloud and sun, and the city lights. The lights brighten together as Britain's total need rises, and don't show how much each city uses. Cable routes are approximate, and Shetland is moved closer to fit.
 
 ## How it works
 
@@ -54,6 +99,12 @@ For scale, NESO's forecast as shown by 09:00 averaged 2.87% error, and buying th
 These are past-day tests, and some design choices were made using the same period. The live record has only just started, so it can't confirm them yet. [Full evidence](docs/evidence.md).
 
 ## The dashboard
+
+The dashboard is the working tool for a supplier's analyst and runs on your own computer.
+
+![WattIf: possible days unfolding, a cold-snap test, and the recommendation against actual use](docs/figures/wattif.gif)
+
+*An animated walkthrough using WattIf's figures for 9 December 2026, replayed with only the data available that morning.*
 
 | Page | For | Answers |
 |---|---|---|
