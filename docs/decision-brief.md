@@ -18,6 +18,8 @@ MWh to buy for each half-hour of D+1, decided by **09:00 UK time on D-1**, ahead
 ## Success metric
 £ saved per year against "buy NESO's day-ahead forecast", over the backtest, at 5% market share. Also shown per 1% share, since £ scales in proportion to share.
 
+**Revised 12 Dec 2026:** forecast error and range coverage now lead; £ comes second and always with its uncertainty. £ against perfect foresight also rewards luck with prices, so on its own it can favour a worse forecast (evidence.md).
+
 ## Baselines
 1. Same half-hour last week.
 2. Average of the same half-hour over the last 4 weeks.

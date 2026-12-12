@@ -17,6 +17,7 @@ Cost is measured against perfect foresight: (imbalance price − MID) × (demand
 
 - WattIf's P75 rule costs £0.97m a year at 5% share (£194k per 1% share).
 - Against buying the middle forecast it saves £0.16m a year; against the 4-week average £2.27m; against last week £2.43m.
+- The 4-week average and last week are plain look-backs that include holidays. See evidence.md for fairer versions, forecast error, and how uncertain every one of these savings is.
 - NESO's forecast, published after the 09:00 decision, costs £0.89m. It remains the bar.
 - Guardrail (brief): WattIf's worst-5% day must be no worse than NESO's. Not met: £21.4k against £18.1k.
 - Lowest expected cost always buys at an edge of the forecast range (cost is linear in the purchase under single pricing), so it bets on the price direction. It costs the most of the WattIf rules.

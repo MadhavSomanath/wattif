@@ -8,7 +8,7 @@ from wattif import ledger, live
 from wattif.ingest.fetch import DATA
 
 APP = "../app/streamlit_app.py"  # AppTest resolves it against this file
-FILES = [DATA / "processed" / f for f in ("halfhourly.parquet", "backtest.parquet", "decisions.parquet")]
+FILES = [DATA / "processed" / f for f in ("halfhourly.parquet", "backtest.parquet", "scorecard.parquet")]
 pytestmark = pytest.mark.skipif(not all(f.exists() for f in FILES), reason="needs the built table and backtest")
 
 
@@ -80,3 +80,9 @@ def test_shows_an_example_day_before_any_live_run(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "DB", tmp_path / "ledger.db")
     at = run()
     assert "example day" in at.info[0].value and "Your decision" not in said(at)
+
+
+def test_track_record_is_honest_about_neso(db):
+    words = said(run())
+    assert "NESO, the grid operator, is more accurate" in words
+    assert "too close to call" in words and "use NESO's" in words

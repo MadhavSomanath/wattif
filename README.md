@@ -2,7 +2,7 @@
 
 A day-ahead decision tool for a GB electricity supplier: forecast tomorrow's half-hourly demand as a range, simulate 1,000 possible tomorrows of demand and imbalance prices, and recommend how many MWh to buy for each half-hour. Each recommendation, the action taken and its outcome go into an append-only log. Planned: a plain-words explanation of each result, and a nightly drift check.
 
-Status: live recommendation and a first dashboard work, on this machine only (phase 8 of 10). See [docs/decision-brief.md](docs/decision-brief.md) for the product brief, [docs/data-report.md](docs/data-report.md) for what the data covers, [docs/findings.md](docs/findings.md) for the results and [docs/decision-log.md](docs/decision-log.md) for the log.
+Status: live recommendation and a first dashboard work, on this machine only (phase 8 of 10). See [docs/decision-brief.md](docs/decision-brief.md) for the product brief, [docs/data-report.md](docs/data-report.md) for what the data covers, [docs/findings.md](docs/findings.md) for the results, [docs/evidence.md](docs/evidence.md) for how it compares with NESO and simple methods, and [docs/decision-log.md](docs/decision-log.md) for the log.
 
 ## Run
 
@@ -15,6 +15,7 @@ uv run wattif-build   # data/processed/halfhourly.parquet and docs/data-report.m
 uv run wattif-backtest   # forecasts for every past day, about 30 minutes
 uv run wattif-simulate   # 1,000 tomorrows: coverage check and fan charts
 uv run wattif-decide     # purchases and cost in pounds
+uv run wattif-evidence   # forecast error and cost with uncertainty, against NESO and simple methods
 uv run wattif-log        # replay the backtest through data/ledger.db
 uv run wattif-tomorrow   # tomorrow's recommendation, logged; run between 08:00 and 09:00 UK
 uv run streamlit run app/streamlit_app.py   # dashboard: tomorrow, what-if weather, and any past day against NESO

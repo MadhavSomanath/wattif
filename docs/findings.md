@@ -94,7 +94,7 @@ Details: [decision.md](decision.md). At 5% share, Mar 2024 – Dec 2026, cost ag
 
 ## Sanity check and fixes (12 Dec 2026)
 
-- Cost against perfect foresight is a net figure: WattIf gains in about 45% of half-hours, so the ranking of rules is solid but the exact pounds are not.
+- Cost against perfect foresight is a net figure: WattIf gains in about 45% of half-hours, so the exact pounds are not solid. **Corrected later the same day:** this line also said the ranking of rules was solid. It is not for WattIf against NESO (see "Independent review" below).
 - A few days drive the total. 8 Jan 2025 is the largest: WattIf missed by 3.2 GW while imbalance prices reached about £2,000/MWh; NESO missed by 0.6 GW. The spread model has no view of grid tightness, so spikes are not foreseen.
 - Midday misses tracked the change in sunshine since last week (correlation −0.34, about 400 MW per 100 W/m²): lag_7d carried last week's sunshine and the model could not net it out. Added estimated solar output (sunshine × capacity) and its change since last week; the leftover fell to about 125 MW per 100 W/m². Midday error is still 5.9% against NESO's 4.3%.
 - After that change the Christmas owner test failed by 30 MW. One flag covered 24 Dec–2 Jan; added a day counter (0 on 24 Dec … 9 on 2 Jan). Christmas Day is still forecast 2–6% high.
@@ -166,5 +166,17 @@ What-if checks, change in forecast demand:
 - Sliders stop at ±5 °C and ±50%: beyond that the answers flatten or wobble, because the model has seen few such days.
 - Only demand reacts. Prices are drawn from the last year whatever the weather, so a what-if understates how a cold, still day would raise prices.
 
-- WattIf was cheaper than NESO's forecast on 52% of days, than last week on 54% and than the 4-week average on 55%. The yearly gaps come from how big the bad days are, not from how often each method wins.
+- The first version showed "WattIf beat NESO on 52% of days", counted in pounds. It was replaced by forecast error, where NESO is closer on 77% of days (see "Independent review" below).
 - Left out for now: Explain button, stress-test replays, sensitivity table, full log view.
+
+## Independent review (12 Dec 2026)
+
+A reviewer with no part in the build challenged the logic. Its main numbers were recomputed and held. Details: [evidence.md](evidence.md).
+
+- **Pounds cannot lead.** Adding a flat 1,000 MW to NESO's forecast makes it miss by 66% more, yet cuts its cost from £0.89m to £0.71m a year. Cost mixes forecast quality with luck on prices.
+- **NESO forecasts better:** 2.8% average error against WattIf's 4.1%. In pounds the two cannot be separated: between £0.60m worse and £0.32m better a year, and the sign flips without 8 Jan 2025.
+- **WattIf beats the simple methods,** also when they skip holidays as it does, and also without 8 Jan 2025. Fair versions cost £2.70m (4-week average) and £2.74m (last week) a year, not £3.24m and £3.40m.
+- **The P75 rule is a small, unproven tilt.** It saves £0.16m a year over buying the middle forecast (£0.02m to £0.33m), and its worst days cost slightly more, not less.
+- **"NESO comes too late" only holds for a 09:00 decision.** NESO publishes at about 09:33; other auctions close at 09:50 and 15:30. Next question: does WattIf with NESO's forecast as an input beat NESO alone?
+- **What-if ranges are rough.** For 9 Dec 2026, a cold snap raises demand but narrows the likely range from 3.1 to 2.6 GW, when an unusual day should be less certain.
+- **The model was tuned on this period.** Live days, from 13 Dec 2026, are the only clean test.

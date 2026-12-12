@@ -8,14 +8,14 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from wattif import ledger, live
-from wattif.decide import SHARE, score
+from wattif import evidence, ledger, live
+from wattif.decide import SHARE
 from wattif.ingest.calendar import settlement_calendar
 from wattif.ingest.fetch import DATA
 from wattif.live import UK
 
 BLUE, ORANGE, GRAY, INK, CARD = "#4c9aff", "#e07b3c", "#9aa4b0", "#e8ecf1", "#1a2028"  # the theme is in .streamlit/config.toml
-METHODS = {"wattif_p75": "WattIf", "neso": "NESO's forecast", "last_week": "Same as last week", "avg_4_weeks": "4-week average"}
+NESO = "NESO's forecast"
 MWH = 0.5 * SHARE  # national MW to the supplier's MWh per half-hour
 DRAWN = 100  # paths drawn out of the 1,000
 PROCESSED = DATA / "processed"
@@ -158,43 +158,59 @@ def day_chart(d: pd.DataFrame, lines: dict[str, tuple[str, str]]) -> alt.Chart:
 
 
 @st.cache_data
-def history() -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Each past half-hour with every method's purchase, and each method's cost per day in £."""
-    key = ["settlement_date", "settlement_period"]
-    r = pd.read_parquet(DATA / "processed" / "decisions.parquet")
-    r = r[r.scenario == "As happened"]
-    bt = pd.read_parquet(DATA / "processed" / "backtest.parquet", columns=[*key, "weather", "cq10", "cq90"])
-    r = r.merge(bt[bt.weather == "forecast"].drop(columns="weather"), on=key)
-    return r, score(r)[list(METHODS)].groupby(r.settlement_date).sum().rename(columns=METHODS)
+def history(modified: float) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, tuple[float, float]]:
+    """Past half-hours; each method's daily error and cost; and the 95% range of WattIf's yearly saving against NESO."""
+    r = pd.read_parquet(evidence.OUT)
+    daily = lambda f: pd.DataFrame({n: f(*cols) for n, cols in evidence.METHODS.items()}).groupby(r.settlement_date)
+    errors = daily(lambda forecast, _: evidence.error(r, r[forecast])).mean()
+    costs = daily(lambda _, buy: evidence.cost(r, r[buy])).sum()
+    saving = evidence.cost(r, r.neso) - evidence.cost(r, r.wattif_p75)
+    return r, errors, costs, evidence.yearly_range(saving, r.settlement_date)
 
 
-def cost_bars(costs: pd.Series, per: str) -> alt.Chart:
-    """One bar per method, cheapest first, with the cost written beside it."""
-    c = costs.sort_values().rename_axis("Method").reset_index(name="Cost")
-    c["Label"] = c.Cost.map(lambda v: f"£{v / 1e6:.2f}m" if c.Cost.abs().max() >= 1e6 else pounds(v))
+def bars(values: pd.Series, label, tip: str) -> alt.Chart:
+    """One bar per method, lowest first, with its value written beside it."""
+    c = values.sort_values().rename_axis("Method").reset_index(name="Value")
+    c["Label"] = c.Value.map(label)
     y = alt.Y("Method:N", title=None, sort=c.Method.tolist(), axis=alt.Axis(labelLimit=200, ticks=False, domain=False))
-    pad = max(c.Cost.abs().max() * 0.25, 1)
-    x = alt.X("Cost:Q", axis=None, scale=alt.Scale(
-        domain=[min(0, c.Cost.min()) - (pad if c.Cost.min() < 0 else 0), max(0, c.Cost.max()) + pad]))
-    bars = alt.Chart(c).mark_bar(height=18, cornerRadiusEnd=4).encode(
+    top, low = c.Value.max(), c.Value.min()
+    pad = c.Value.abs().max() * 0.25
+    x = alt.X("Value:Q", axis=None, scale=alt.Scale(domain=[min(0, low) - (pad if low < 0 else 0), max(0, top) + pad]))
+    bar = alt.Chart(c).mark_bar(height=18, cornerRadiusEnd=4).encode(
         x=x, y=y, color=alt.condition("datum.Method == 'WattIf'", alt.value(BLUE), alt.value(GRAY)),
-        tooltip=["Method", alt.Tooltip("Label:N", title=f"Cost {per}")])
+        tooltip=["Method", alt.Tooltip("Label:N", title=tip)])
     text = lambda test, **k: alt.Chart(c).transform_filter(test).mark_text(color=INK, **k).encode(x=x, y=y, text="Label:N")
-    return (bars + text("datum.Cost >= 0", align="left", dx=5) + text("datum.Cost < 0", align="right", dx=-5)).properties(height=140, background="transparent")
+    return (bar + text("datum.Value >= 0", align="left", dx=5) + text("datum.Value < 0", align="right", dx=-5)).properties(height=140, background="transparent")
 
 
-def track_record(costs: pd.DataFrame) -> None:
-    """All past days together."""
-    year = costs.sum() * 365 / len(costs)
-    left, right = st.columns([3, 2], gap="large", vertical_alignment="center")
-    left.altair_chart(cost_bars(year, "per year"), width="stretch")
-    neso = METHODS["neso"]
-    right.metric("Days WattIf beat NESO", f"{(costs.WattIf < costs[neso]).mean():.0%}")
-    right.caption("NESO is the grid operator. Its forecast comes out after the 09:00 decision, so it knows more than WattIf does.")
+def percent(v: float) -> str:
+    return f"{v:.1%}"
 
 
-def past_day(r: pd.DataFrame, costs: pd.DataFrame) -> None:
-    """One past day: what each method said, what people used, what the miss cost."""
+def money(v: float) -> str:
+    """Pounds, in millions from £0.1m up."""
+    return f"{'−' if v < 0 else ''}£{abs(v) / 1e6:.2f}m" if abs(v) >= 1e5 else pounds(v)
+
+
+def track_record(errors: pd.DataFrame, costs: pd.DataFrame, gap: tuple[float, float]) -> None:
+    """All past days together: error first, then pounds with how sure we are."""
+    left, right = st.columns(2, gap="large")
+    left.markdown("**How far off, on average**")
+    left.altair_chart(bars(errors.mean(), percent, "Average error"), width="stretch")
+    left.caption(f"NESO, the grid operator, is more accurate: WattIf was closer on {(errors.WattIf < errors[NESO]).mean():.0%} of days.")
+    right.markdown("**What being wrong cost per year**")
+    right.altair_chart(bars(costs.sum() * 365 / len(costs), money, "Cost per year"), width="stretch")
+    if gap[0] < 0 < gap[1]:
+        right.caption(f"WattIf against NESO is too close to call: anywhere from {money(-gap[0])} worse to {money(gap[1])} better. "
+                      "Cost also depends on luck with prices, so trust the error more.")
+    else:
+        right.caption(f"WattIf against NESO: between {money(gap[0])} and {money(gap[1])} saved.")
+    st.markdown("**So why use it?** NESO's forecast comes out at about 09:33. WattIf gives a number by 09:00, with a range around it. "
+                "If you can wait for NESO's, use NESO's.")
+
+
+def past_day(r: pd.DataFrame, errors: pd.DataFrame, costs: pd.DataFrame) -> None:
+    """One past day: what each method said, what people used, how far off each was."""
     dates = list(costs.index)
     # the newest day can lack weather for its last half-hour, so start one day earlier
     st.session_state.setdefault("day", dt.date.fromisoformat(dates[-2]))
@@ -202,22 +218,31 @@ def past_day(r: pd.DataFrame, costs: pd.DataFrame) -> None:
     a, b, c, _ = st.columns([2, 1, 1, 2], vertical_alignment="bottom")
     a.date_input("Day", key="day", min_value=dt.date.fromisoformat(dates[0]), max_value=dt.date.fromisoformat(dates[-1]))
     b.button("Random day", on_click=lambda: pick(random.choice(dates)), width="stretch")
-    c.button("Worst day", on_click=lambda: pick(costs.WattIf.idxmax()), width="stretch")
+    c.button("Costliest day", on_click=lambda: pick(costs.WattIf.idxmax()), width="stretch")
     date = st.session_state.day.isoformat()
     if date not in costs.index:
         st.info("No complete data for that day. Pick another.")
         return
-    day = costs.loc[date]
-    gap = day[METHODS["neso"]] - day["WattIf"]
-    st.markdown(f"**{nice(date)}: WattIf {'beat' if gap > 0 else 'lost to'} NESO by {pounds(abs(gap))}**")
+    ours, theirs = errors.loc[date, "WattIf"], errors.loc[date, NESO]
+    st.markdown(f"**{nice(date)}: {'WattIf' if ours < theirs else 'NESO'} was closer.** WattIf was off by {ours:.1%}, NESO by {theirs:.1%}.")
     d = r[r.settlement_date == date].rename(columns={"settlement_period": "period"}).merge(clock(date), on="period")
-    d = d.assign(**{n: d[k] * MWH for n, k in [("actual", "y"), ("wattif", "wattif_p75"), ("neso_q", "neso"), ("p10", "cq10"), ("p90", "cq90")]})
-    left, right = st.columns([3, 2], gap="large", vertical_alignment="center")
+    d = d.merge(ranges()[lambda x: x.settlement_date == date].rename(columns={"settlement_period": "period"}), on="period")
+    d = d.assign(**{n: d[k] * MWH for n, k in [("actual", "y"), ("wattif", "cq50"), ("neso_q", "neso"), ("p10", "cq10"), ("p90", "cq90")]})
+    left, right = st.columns([3, 2], gap="large")
     left.altair_chart(day_chart(d, {"actual": ("What people used", ORANGE), "wattif": ("WattIf", BLUE), "neso_q": ("NESO", GRAY)}), width="stretch")
-    left.caption("Shaded: the range WattIf thought likely.")
-    right.markdown("What being wrong cost")
-    right.altair_chart(cost_bars(day, "that day"), width="stretch")
+    left.caption("Shaded: the range WattIf thought likely. Lines are the forecasts, before any buying rule.")
+    right.markdown("**How far off**")
+    right.altair_chart(bars(errors.loc[date], percent, "Average error"), width="stretch")
+    right.markdown("**What being wrong cost**")
+    right.altair_chart(bars(costs.loc[date], money, "Cost that day"), width="stretch")
     right.caption("Compared with knowing demand exactly. A minus means the miss happened to pay off.")
+
+
+@st.cache_data
+def ranges() -> pd.DataFrame:
+    """WattIf's likely range for every past half-hour."""
+    bt = pd.read_parquet(PROCESSED / "backtest.parquet", columns=["settlement_date", "settlement_period", "weather", "cq10", "cq90"])
+    return bt[bt.weather == "forecast"].drop(columns=["weather"])
 
 
 # ---------- the page ----------
@@ -277,20 +302,20 @@ def control_room() -> None:
         st.altair_chart(paths_chart(now, paths, base, date, any(change)), width="stretch")
     with right, card("What if the weather changes?", "whatif", height="stretch"):
         what_if_panel()
-        st.caption("Only demand reacts here; prices don't. The real recommendation stays the same.")
+        st.caption("A rough guide. Only demand reacts: prices and this morning's demand stay as they are, and the range is untested for changed weather. The real recommendation stays the same.")
 
     if len(log):
         with card("Your decision", "decision", f"WattIf recommends buying {buy:,.0f} MWh for {nice(date)}."):
             decision(log, date)
 
-    if not (PROCESSED / "decisions.parquet").exists():
-        st.info("No past results yet. Run `uv run wattif-backtest` and then `uv run wattif-decide`.")
+    if not evidence.OUT.exists():
+        st.info("No past results yet. Run `uv run wattif-decide` and then `uv run wattif-evidence`.")
         return
-    r, costs = history()
-    with card("How well has WattIf done?", "record", f"What being wrong cost per year, over {len(costs):,} past days. Shorter is better."):
-        track_record(costs)
+    r, errors, costs, gap = history(evidence.OUT.stat().st_mtime)
+    with card("How well has WattIf done?", "record", f"Over {len(costs):,} past days. Shorter is better."):
+        track_record(errors, costs, gap)
     with card("Check any past day", "past"):
-        past_day(r, costs)
+        past_day(r, errors, costs)
     st.caption(STAND_INS)
 
 
