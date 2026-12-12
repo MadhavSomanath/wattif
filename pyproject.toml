@@ -19,6 +19,7 @@ wattif-backtest = "wattif.backtest:main"
 wattif-simulate = "wattif.simulate:main"
 wattif-decide = "wattif.decide:main"
 wattif-log = "wattif.ledger:main"
+wattif-tomorrow = "wattif.live:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]

@@ -2,11 +2,12 @@
 import datetime as dt
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
 DATA = Path("data")  # run from the repo root
-TODAY = dt.date.today().isoformat()
+TODAY = dt.datetime.now(ZoneInfo("Europe/London")).date().isoformat()  # UK date: settlement days are local
 
 
 def raw_dir(*parts: str) -> Path:

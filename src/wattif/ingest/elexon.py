@@ -1,4 +1,4 @@
-"""Elexon Insights API (§5.4): system (imbalance) prices and the Market Index (MID)."""
+"""Elexon Insights API (§5.4): system (imbalance) prices, the Market Index (MID) and live demand."""
 import datetime as dt
 import json
 from concurrent.futures import ThreadPoolExecutor
@@ -12,6 +12,7 @@ SP_FIRST = dt.date(2015, 11, 6)  # single imbalance price from here (§14.1)
 MID_FIRST_YEAR = 2016  # MID starts 2016-09-12
 SP_DIR = raw_dir("elexon", "system-prices")
 MID_DIR = raw_dir("elexon", "market-index")
+DEMAND_DIR = raw_dir("elexon", "demand-outturn")
 
 
 def _pull_day(day: str) -> None:
@@ -34,6 +35,9 @@ def pull() -> None:
             continue
         r = get(f"{BASE}/datasets/MID/stream", {"from": f"{year}-01-01T00:00Z", "to": f"{year + 1}-01-01T00:00Z"})
         stamped(MID_DIR, name, "json").write_text(r.text)
+    week = (dt.date.fromisoformat(TODAY) - dt.timedelta(days=6)).isoformat()  # the API allows 7 days per call
+    r = get(f"{BASE}/demand/outturn", {"settlementDateFrom": week, "settlementDateTo": TODAY, "format": "json"})
+    stamped(DEMAND_DIR, "last_week", "json").write_text(r.text)
 
 
 def load_system_prices() -> pd.DataFrame:
@@ -47,6 +51,17 @@ def load_system_prices() -> pd.DataFrame:
     # Same day pulled twice keeps the later pull.
     return df[["settlement_date", "settlement_period", "system_price", "niv_mwh"]].drop_duplicates(
         ["settlement_date", "settlement_period"], keep="last")
+
+
+def load_recent_demand() -> pd.DataFrame:
+    """National demand for the last week, published as each half-hour ends.
+
+    Identical to NESO's Demand_Outturn on all 51,600 half-hours from Jan 2024 to 10 Dec 2026, but NESO's
+    file is updated once a day at about 09:15, after the 09:00 decision.
+    """
+    df = pd.DataFrame(json.loads(latest(DEMAND_DIR, "last_week").read_text())["data"])
+    return df.rename(columns={"settlementDate": "settlement_date", "settlementPeriod": "settlement_period",
+                              "initialDemandOutturn": "live_demand"})[["settlement_date", "settlement_period", "live_demand"]]
 
 
 def load_market_index() -> pd.DataFrame:

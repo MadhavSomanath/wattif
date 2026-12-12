@@ -141,3 +141,11 @@ Details: [decision-log.md](decision-log.md). All 48,720 backtest half-hours were
 - 1,006 of 1,015 days have every field. The other 9 miss 24 half-hours in total, where a source price, demand or NESO figure is missing.
 - The log's costs match Phase 6 on every shared half-hour (48,684). Its total, £2.70m against £2.69m, includes 12 half-hours Phase 6 leaves out because a baseline is missing.
 - Override rate is 0% because the replay accepts every recommendation. A real rate needs real analysts.
+
+## Phase 8, part 1: live recommendation
+
+`uv run wattif-tomorrow` pulls the latest data, forecasts tomorrow and writes the recommendation to the decision log.
+
+- With everything unknown at 09:00 on D-1 blanked out, it gives exactly the backtest's ranges and purchases for 9 Dec 2026.
+- NESO's demand file is updated once a day, at 09:15 on 11 Dec 2026, so it cannot supply that morning's demand by 09:00. Elexon publishes the same figures as each half-hour ends. They match NESO's on all 51,600 half-hours from Jan 2024 to 10 Dec 2026, and every figure the model uses was out by 09:00. The backtest therefore stands; the live run reads Elexon.
+- It refuses to recommend if this morning's demand, yesterday's demand or tomorrow's weather forecast is incomplete, or if the backtest is too old to calibrate from.

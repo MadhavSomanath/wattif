@@ -30,8 +30,9 @@ def clean_days(df: pd.DataFrame, cal: pd.DataFrame) -> tuple[pd.DataFrame, list[
     return df[~df["settlement_date"].isin(bad) & df["settlement_date"].isin(expected.index)], bad
 
 
-def build() -> tuple[pd.DataFrame, dict[str, list[str]]]:
-    end = (dt.date.fromisoformat(TODAY) - dt.timedelta(days=1)).isoformat()
+def build(end: str | None = None) -> tuple[pd.DataFrame, dict[str, list[str]]]:
+    """The table up to `end`: yesterday by default, tomorrow for the live forecast."""
+    end = end or (dt.date.fromisoformat(TODAY) - dt.timedelta(days=1)).isoformat()
     cal = settlement_calendar(START, end)
     table, dropped = cal, {}
     sources = {
@@ -39,10 +40,12 @@ def build() -> tuple[pd.DataFrame, dict[str, list[str]]]:
         "neso_performance": neso.load_performance(),
         "elexon_system_prices": elexon.load_system_prices(),
         "elexon_market_index": elexon.load_market_index(),
+        "elexon_recent_demand": elexon.load_recent_demand(),
     }
     for name, df in sources.items():
         df, dropped[name] = clean_days(df, cal)
         table = table.merge(df, on=KEY, how="left")
+    table["demand_outturn"] = table["demand_outturn"].fillna(table.pop("live_demand"))
     w = weather.load().resample("30min").interpolate(limit=1, limit_area="inside")
     table = table.merge(w, left_on="start_utc", right_index=True, how="left")
     table = table.merge(day_flags(table["settlement_date"]), on="settlement_date", how="left")

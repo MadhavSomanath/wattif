@@ -2,8 +2,9 @@
 
 What is known at 09:00 on D-1:
 - Demand for every half-hour up to the end of D-2, so lags of 2+ days are safe.
-- Demand for the morning of D-1: NESO's live outturn held 08:30 that morning when checked (§5.2).
-  Periods 1-16 (to 08:00 local) are used, leaving an hour's margin.
+- Demand for the morning of D-1: Elexon publishes each half-hour as it ends, so periods 1-16 (to 08:00
+  local) are used, leaving an hour's margin. Every one since Jan 2024 was out by 09:00. NESO's own file
+  carries the same figures but is updated once a day at about 09:15.
 - Calendar facts for D (day of week, bank holidays).
 - Weather forecasts issued before 09:00 D-1. The 2-day-ahead run (`*_d2`) for any hour of D was
   issued 48 h before it, so before 09:00 on D-1 for every hour of D. The 1-day-ahead run is not.

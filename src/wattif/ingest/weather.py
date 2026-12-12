@@ -47,7 +47,8 @@ def pull() -> None:
             stamped(DIR, name, "json").write_text(r.text)
         hourly = [f"{v}_previous_day{n}" for v in VARS for n in (1, 2)]
         r = get(PREVIOUS, {"latitude": lat, "longitude": lon, "start_date": FORECAST_FIRST,
-                           "end_date": (today - dt.timedelta(days=1)).isoformat(),
+                           # past tomorrow's last hour, so its final half-hour can be interpolated
+                           "end_date": (today + dt.timedelta(days=2)).isoformat(),
                            "hourly": ",".join(hourly), "timezone": "GMT"})
         stamped(DIR, f"forecast_{city}", "json").write_text(r.text)
 
