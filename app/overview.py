@@ -64,7 +64,7 @@ with right, card("The day ahead", "shape", info="Line: amount to buy. Shaded: li
 
 recent, acted = errors.iloc[-RECENT:].mean(), live_days[live_days.by.notna()]
 tiles = [("health", f"WattIf error, {RECENT} days", f"{recent.WattIf:.1%}", f"Usually {errors.WattIf.mean():.1%}"),
-         ("neso", f"NESO error, {RECENT} days", f"{recent[NESO]:.1%}", "Published later, at about 09:33"),
+         ("neso", f"NESO error, {RECENT} days", f"{recent[NESO]:.1%}", "Also out before 09:00"),
          ("bad", "Cost of a bad day", money(costs.WattIf.quantile(0.95)), "1 day in 20 costs more"),
          ("people", "Changed by people", f"{int(acted.changed.sum())} of {len(acted)} days" if len(acted) else "None yet", "Live days only")]
 for col, (name, label, value, note) in zip(st.columns(4), tiles):

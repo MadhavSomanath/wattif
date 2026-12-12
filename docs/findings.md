@@ -201,3 +201,24 @@ Plan, pass mark (set before the run) and full table: [neso-test.md](neso-test.md
 - **Bad days improve too:** the worst-5% day's error falls from 5.1% to 4.7%. This was checked after the run, not part of the pass mark.
 - **No proven saving in pounds.** The blend cost £0.04m a year more than NESO, with a range from £0.15m more to £0.04m less; without 8 Jan 2025 it is level.
 - **Limits:** it needs a decision after about 09:33, so it cannot be used for the 09:00 decision. WattIf's inputs were tuned on this period, so live days are still the clean test. The range and buying rule have not been rebuilt around the blend.
+
+## Correction: NESO's forecast is public before 09:00 (12 Dec 2026)
+
+Earlier sections, backtest.md, decision.md and neso-test.md say NESO publishes at about 09:33, after the 09:00 decision. **That is wrong.** The 09:33 came from the time stamp in NESO's own file.
+
+- Elexon publishes the same forecast (dataset NDF) at 08:45 UK. Seen live on 12 Dec at 09:08, stamped 08:45, and on all 60 past days sampled, summer and winter.
+- By 09:00 it covered every half-hour on 1,013 of 1,015 days (gaps on 24 Aug 2024 and 15 Jul 2025, so a fallback is needed). From 05:00 onwards it was identical to NESO's final version on 91% of days; 00:00 to 05:00 is usually updated at 09:16.
+- So NESO's forecast can be an input to the 09:00 decision, and "WattIf is earlier" is not a reason to use WattIf.
+
+The blend test was repeated with only what was visible by 09:00 (latest stamp used: 08:54), 923 days. This second run was not planned in advance; it uses the same method and pass mark.
+
+| Method | Average error |
+|---|---|
+| NESO as shown by 09:00 | 2.84% |
+| NESO, final version | 2.75% |
+| WattIf alone | 4.06% |
+| **Blend, at 09:00** | **2.69%** |
+
+The blend saves 0.15 points (97.5% range 0.11 to 0.20), in all three years, and passes the same mark.
+
+Not yet checked: whether Elexon's 08:45 stamp is also the minute the figures can be downloaded.

@@ -38,8 +38,8 @@ def track_record(errors: pd.DataFrame, costs: pd.DataFrame, gap: tuple[float, fl
                       "Cost also depends on luck with prices, so trust the error more.")
     else:
         right.caption(f"WattIf against NESO: between {money(gap[0])} and {money(gap[1])} saved.")
-    st.markdown("**So why use it?** NESO's forecast comes out at about 09:33. WattIf gives a number by 09:00, with a range around it. "
-                "If you can wait for NESO's, use NESO's.")
+    st.markdown("**So why use it?** Not instead of NESO's forecast, but with it: in tests, blending the two beat NESO alone. "
+                "Today's recommendation does not use the blend yet.")
 
 
 @st.cache_data

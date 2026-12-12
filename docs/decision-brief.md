@@ -13,7 +13,7 @@ Short-term trading and forecasting analyst at a mid-sized GB supplier. Each morn
 ## Decision
 MWh to buy for each half-hour of D+1, decided by **09:00 UK time on D-1**, ahead of the EPEX day-ahead auction (closes 09:20). _interviews_
 - The model uses only data published before 09:00.
-- NESO's day-ahead forecast comes out at about 09:33, so it is not an input.
+- NESO's day-ahead forecast is not an input yet. **Corrected 12 Dec 2026:** this said it comes out at about 09:33. It is public on Elexon by 08:45, so it can be one.
 
 ## Success metric
 £ saved per year against "buy NESO's day-ahead forecast", over the backtest, at 5% market share. Also shown per 1% share, since £ scales in proportion to share.

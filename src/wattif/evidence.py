@@ -79,7 +79,7 @@ def report(r: pd.DataFrame) -> str:
         "## Forecast error first", "",
         f"| Method | Average error | Average miss (MW) | Cost per year | Cost per year without {WORST} |", "|---|---|---|---|---|", *rows, "",
         f"- NESO's forecast is the more accurate one. WattIf's middle forecast was closer on {closer:.0%} of days.",
-        "- NESO publishes at about 09:33, after WattIf's 09:00 decision. With NESO's forecast in hand, use NESO's.",
+        "- NESO's forecast is public on Elexon by 08:45, before the 09:00 decision. WattIf alone is no substitute for it; the two blended beat it (findings.md).",
         "- The 4-week average and last week skip holidays here, as WattIf does. Over all days the plain versions in decision.md cost more (£3.24m and £3.40m); without 2025-01-08 they cost slightly less.", "",
         "## Pounds second, with their uncertainty", "",
         "How much less WattIf cost per year. Brackets: 95% range from resampling weeks. A range that includes zero means no clear winner.", "",

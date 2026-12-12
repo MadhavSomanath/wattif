@@ -85,7 +85,7 @@ def test_shows_an_example_day_before_any_live_run(tmp_path, monkeypatch):
 def test_track_record_is_honest_about_neso(db):
     words = said(run("track_record"))
     assert "NESO, the grid operator, is more accurate" in words
-    assert "too close to call" in words and "use NESO's" in words
+    assert "too close to call" in words and "blending the two beat NESO alone" in words
 
 
 def metrics(at):
