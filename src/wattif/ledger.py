@@ -22,7 +22,7 @@ from .simulate import load
 
 DB = DATA / "ledger.db"
 DOC = Path("docs/decision-log.md")
-MODEL_FILES = [f"src/wattif/{f}" for f in ("features.py", "models", "backtest.py", "simulate.py", "decide.py")]
+MODEL_FILES = [f"src/wattif/{f}" for f in ("features.py", "models", "backtest.py", "simulate.py", "decide.py", "blend.py")]
 
 # shortcut: one action and one outcome per decision, first one kept. Add a version column if analysts
 # need to change their mind before the auction, or if Elexon's later settlement runs matter.
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS actions (
 CREATE TABLE IF NOT EXISTS outcomes (
     decision_id TEXT PRIMARY KEY REFERENCES decisions, recorded_at TEXT NOT NULL,
     outcome_demand REAL NOT NULL, outcome_price REAL NOT NULL, mid_price REAL NOT NULL,
-    neso_q REAL NOT NULL);  -- NESO publishes about 09:33, after the decision, so it belongs here
+    neso_q REAL NOT NULL);  -- NESO's final version, known only afterwards
 CREATE TRIGGER IF NOT EXISTS action_before_outcome BEFORE INSERT ON actions
     WHEN EXISTS (SELECT 1 FROM outcomes WHERE decision_id = NEW.decision_id)
     BEGIN SELECT RAISE(ABORT, 'outcome already known: too late to record an action'); END;

@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from . import features
+from . import blend, features
 from .decide import SHARE
 from .ingest.fetch import DATA
 
@@ -19,16 +19,23 @@ DOC = Path("docs/evidence.md")
 KEY = ["settlement_date", "settlement_period"]
 WORST = "2025-01-08"
 # name: (column of the forecast, column of the purchase)
-METHODS = {"NESO's forecast": ("neso", "neso"), "WattIf": ("cq50", "wattif_p75"),
+METHODS = {"NESO's forecast": ("neso", "neso"), "WattIf": ("blend", "blend_buy"), "WattIf without NESO": ("cq50", "wattif_p75"),
            "4-week average": ("avg_4_weeks", "avg_4_weeks"), "Same as last week": ("last_week", "last_week")}
 
 
-def scorecard(decisions: pd.DataFrame, t: pd.DataFrame) -> pd.DataFrame:
-    """Past half-hours as they happened (national MW), with the simple methods looking back to ordinary days."""
+def scorecard(decisions: pd.DataFrame, t: pd.DataFrame, blended: pd.DataFrame) -> pd.DataFrame:
+    """Past half-hours as they happened (national MW), on the days the blend was tested.
+
+    `neso` is the version shown by 09:00 (the final one on the rare day that is missing). The simple
+    methods look back to ordinary days.
+    """
     r = decisions[decisions.scenario == "As happened"].drop(columns=["scenario", "last_week", "avg_4_weeks"])
     f = features.build(t, forecast_weather=True)
-    fair = f[KEY].assign(last_week=f.lag_7d * f.level, avg_4_weeks=f.base_4w * f.level)
-    return r.merge(fair, on=KEY, how="left", validate="1:1").reset_index(drop=True)
+    fair = f[KEY].assign(last_week=f.lag_7d * f.level, avg_4_weeks=f.base_4w * f.level, neso_0900=t.neso_0900)
+    b = blended.rename(columns={"cq50": "blend", "buy": "blend_buy", "cq10": "low", "cq90": "high"})
+    r = r.merge(b[[*KEY, "blend", "blend_buy", "low", "high", "blended"]], on=KEY, validate="1:1")
+    r = r.merge(fair, on=KEY, how="left", validate="1:1")
+    return r.assign(neso=r.neso_0900.fillna(r.neso)).drop(columns="neso_0900").reset_index(drop=True)
 
 
 def cost(r: pd.DataFrame, purchase: pd.Series) -> pd.Series:
@@ -61,7 +68,7 @@ def report(r: pd.DataFrame) -> str:
     rows = [f"| {n} | {error(r, r[f]).mean():.1%} | {(r.y - r[f]).abs().mean():,.0f} | {_m(yearly(cost(r, r[q]), d))} "
             f"| {_m(yearly(cost(calm, calm[q]), calm.settlement_date))} |" for n, (f, q) in METHODS.items()]
 
-    def versus(name: str, other: str, own: str = "wattif_p75") -> str:
+    def versus(name: str, other: str, own: str = "blend_buy") -> str:
         out = []
         for x in (r, calm):
             c = cost(x, x[other]) - cost(x, x[own])
@@ -69,8 +76,8 @@ def report(r: pd.DataFrame) -> str:
             out.append(f"{_m(yearly(c, x.settlement_date))} ({_m(lo)} to {_m(hi)})")
         return f"| {name} | {out[0]} | {out[1]} |"
 
-    closer = (error(r, r.cq50).groupby(d).mean() < error(r, r.neso).groupby(d).mean()).mean()
-    daily = pd.DataFrame({"p75": cost(r, r.wattif_p75), "mid": cost(r, r.cq50)}).groupby(d).sum().quantile(0.95)
+    closer = (error(r, r.blend).groupby(d).mean() < error(r, r.neso).groupby(d).mean()).mean()
+    daily = pd.DataFrame({"p75": cost(r, r.blend_buy), "mid": cost(r, r.blend)}).groupby(d).sum().quantile(0.95)
     up = r.neso + 1000
     return "\n".join([
         "# Evidence: how good is WattIf?", "",
@@ -78,14 +85,14 @@ def report(r: pd.DataFrame) -> str:
         "demand, and the Market Index price stands in for the day-ahead auction price.", "",
         "## Forecast error first", "",
         f"| Method | Average error | Average miss (MW) | Cost per year | Cost per year without {WORST} |", "|---|---|---|---|---|", *rows, "",
-        f"- NESO's forecast is the more accurate one. WattIf's middle forecast was closer on {closer:.0%} of days.",
-        "- NESO's forecast is public on Elexon by 08:45, before the 09:00 decision. WattIf alone is no substitute for it; the two blended beat it (findings.md).",
+        f"- WattIf mixes its own forecast with NESO's (blend.md). It was closer than NESO on {closer:.0%} of days.",
+        "- NESO's forecast is the version public by 09:00 on D-1. Without it, WattIf alone is clearly less accurate.",
         "- The 4-week average and last week skip holidays here, as WattIf does. Over all days the plain versions in decision.md cost more (£3.24m and £3.40m); without 2025-01-08 they cost slightly less.", "",
         "## Pounds second, with their uncertainty", "",
         "How much less WattIf cost per year. Brackets: 95% range from resampling weeks. A range that includes zero means no clear winner.", "",
         f"| WattIf against | All days | Without {WORST} |", "|---|---|---|",
         versus("NESO's forecast", "neso"), versus("4-week average", "avg_4_weeks"), versus("Same as last week", "last_week"),
-        versus("Buying WattIf's middle forecast", "cq50"), "",
+        versus("WattIf without NESO", "wattif_p75"), versus("Buying WattIf's middle forecast", "blend"), "",
         "## Why pounds cannot lead", "",
         f"Add a flat 1,000 MW to NESO's forecast. Its average miss rises from {(r.y - r.neso).abs().mean():,.0f} to {(r.y - up).abs().mean():,.0f} MW, "
         f"yet its cost falls from {_m(yearly(cost(r, r.neso), d))} to {_m(yearly(cost(r, up), d))} a year. "
@@ -97,13 +104,14 @@ def report(r: pd.DataFrame) -> str:
         "## Limits", "",
         "- The buying rule and the solar, Christmas and holiday inputs were chosen after seeing this same period. Only live days are a clean test.",
         "- The supplier is assumed too small to move prices. At 5% of demand its misses average "
-        f"{(r.y - r.wattif_p75).abs().mean() * 0.5 * SHARE:.0f} MWh per half-hour, which is not negligible next to the system's own imbalance.",
+        f"{(r.y - r.blend_buy).abs().mean() * 0.5 * SHARE:.0f} MWh per half-hour, which is not negligible next to the system's own imbalance.",
         "- It is also assumed to make no correction during the day, which a real supplier would.",
     ]) + "\n"
 
 
 def main() -> None:
-    r = scorecard(pd.read_parquet(DATA / "processed" / "decisions.parquet"), pd.read_parquet(DATA / "processed" / "halfhourly.parquet"))
+    r = scorecard(pd.read_parquet(DATA / "processed" / "decisions.parquet"), pd.read_parquet(DATA / "processed" / "halfhourly.parquet"),
+                  pd.read_parquet(blend.OUT))
     r.to_parquet(OUT, index=False)
     DOC.write_text(report(r))
     print(f"wrote {OUT} and {DOC}")

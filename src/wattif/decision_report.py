@@ -87,7 +87,7 @@ def report(r: pd.DataFrame) -> str:
         f"- WattIf's P75 rule costs £{p75['Per year (£m)']:.2f}m a year at {SHARE:.0%} share (£{p75['Per year per 1% share (£k)']:.0f}k per 1% share).",
         f"- Against buying the middle forecast it saves £{s.loc[RULES['wattif_median'], 'Per year (£m)'] - p75['Per year (£m)']:.2f}m a year; against the 4-week average £{s.loc[RULES['avg_4_weeks'], 'Per year (£m)'] - p75['Per year (£m)']:.2f}m; against last week £{s.loc[RULES['last_week'], 'Per year (£m)'] - p75['Per year (£m)']:.2f}m.",
         f"- The 4-week average and last week are plain look-backs that include holidays. See evidence.md for fairer versions, forecast error, and how uncertain every one of these savings is.",
-        f"- NESO's forecast, published after the 09:00 decision, costs £{s.loc[RULES['neso'], 'Per year (£m)']:.2f}m. It remains the bar.",
+        f"- NESO's forecast (final version) costs £{s.loc[RULES['neso'], 'Per year (£m)']:.2f}m. It remains the bar.",
         f"- Guardrail (brief): WattIf's worst-5% day must be no worse than NESO's. {'Met' if guard else 'Not met'}: "
         f"£{p75['Daily P95 (£k)']:.1f}k against £{s.loc[RULES['neso'], 'Daily P95 (£k)']:.1f}k.",
         "- Lowest expected cost always buys at an edge of the forecast range (cost is linear in the purchase under single pricing), so it bets on the price direction. It costs the most of the WattIf rules.", "",

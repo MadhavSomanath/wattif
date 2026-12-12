@@ -7,18 +7,24 @@ import pandas as pd
 import streamlit as st
 
 from wattif import ledger, live
-from wattif.ui import BLUE, GRAY, INK, ORANGE, STAND_INS, Day, card, clock, current_day, headline, hover, imagine, nice, world
+from wattif.ui import BLUE, GRAY, INK, ORANGE, PINK, STAND_INS, TEAL, Day, card, clock, current_day, headline, hover, imagine, nice, world
 
 DRAWN = 100  # paths drawn out of the 1,000
 WHAT_IFS = {"Cold snap": (-5, 0, -50), "Bright day": (0, 50, 0), "Mild, windy": (4, 0, 50), "Reset": (0, 0, 0)}
 
 
-def paths_chart(buy: np.ndarray, paths: np.ndarray, last_week: np.ndarray, date: str, test: np.ndarray | None) -> alt.Chart:
-    """Possible days as thin lines, with the real purchase on top. `test` is the purchase under changed weather."""
+def paths_chart(buy: np.ndarray, paths: np.ndarray, last_week: np.ndarray, date: str, test: np.ndarray | None,
+                parts: pd.DataFrame | None) -> alt.Chart:
+    """Possible days as thin lines, with the real purchase on top. `test` is the purchase under changed weather;
+    `parts` holds the two forecasts behind the number, shown in place of last week."""
     c = clock(date)
     thin = pd.DataFrame(paths[:DRAWN].T, index=c.start).rename_axis("start").melt(ignore_index=False, var_name="path", value_name="MWh").reset_index()
     names = {"buy": ("WattIf recommends", BLUE), "last_week": ("Used last week", INK)}
+    if parts is not None:
+        names = {"buy": names["buy"], "neso": ("NESO", TEAL), "alone": ("WattIf without NESO", PINK)}
     d = c.assign(buy=buy, last_week=last_week, low=np.quantile(paths, 0.1, axis=0), high=np.quantile(paths, 0.9, axis=0))
+    if parts is not None:
+        d = d.assign(neso=parts.neso.to_numpy(), alone=parts.alone.to_numpy())
     if test is not None:
         names["test"] = ("Test only", ORANGE)
         d["test"] = test
@@ -109,13 +115,14 @@ def decision(day: Day) -> None:
 
 day = current_day()
 h = headline(day)
+real = imagine(*day.key, 0, 0, 0)[0]
 change = tuple(st.session_state.get(k, 0) for k in ("temp", "sun", "wind"))
 now, paths = imagine(*day.key, *change)
 t = world(*day.key)[0]
 temp = {d: t[t.settlement_date == d].temp_c_d2.mean() for d in (day.date, h.last_week_date)}
 
 st.title(nice(day.date))
-tiles = [("buy", "WattIf recommends", f"{h.buy.sum():,.0f} MWh", "Whole day"),
+tiles = [("buy", "WattIf recommends", f"{h.buy.sum():,.0f} MWh", f"{1 - real.share[0]:.0%} NESO, {real.share[0]:.0%} WattIf" if day.blended else "WattIf's own forecast only"),
          ("range", "Likely use", f"{h.low / 1000:.1f}k to {h.high / 1000:.1f}k", "8 in 10 imagined days"),
          ("week", "Against last week", f"{h.against_last_week:+.1%}", f"{h.last_week.sum():,.0f} MWh used"),
          ("weather", "Weather forecast", f"{temp[day.date]:.0f} °C", f"{temp[h.last_week_date]:.0f} °C last week")]
@@ -130,7 +137,8 @@ with left:
         if any(change):
             more = now.buy.sum() / h.buy.sum() - 1
             st.badge(f"Test only: {now.buy.sum():,.0f} MWh ({more:+.1%}). The real amount is still {h.buy.sum():,.0f} MWh.", color="orange", icon=":material/science:")
-        st.altair_chart(paths_chart(h.buy, paths, h.last_week, day.date, now.buy.to_numpy() if any(change) else None), width="stretch")
+        st.altair_chart(paths_chart(h.buy, paths, h.last_week, day.date, now.buy.to_numpy() if any(change) else None,
+                                    real if day.blended and st.session_state.get("parts") else None), width="stretch")
     table = blocks(day.date, h.buy, h.paths, h.last_week)
     with card("Least sure hours", "blocks", info="How far off WattIf could be, either way, in 8 of 10 imagined days."):
         st.altair_chart(unsure_chart(table), width="stretch")
@@ -145,6 +153,15 @@ with left:
 with right:
     with card("Your decision", "decision"):
         decision(day)
+    if day.blended:
+        with card("Two forecasts, one number", "parts", info="Middle forecast for the whole day. The mix is reset each month to what worked best on earlier days."):
+            a, b = st.columns(2)
+            a.metric("NESO", f"{real.neso.sum() / 1000:.1f}k")
+            b.metric("WattIf alone", f"{real.alone.sum() / 1000:.1f}k")
+            st.toggle("Show both on the chart", key="parts")
+    elif not day.example:
+        with card("NESO not included", "parts", "Made from WattIf's own forecast only, which has been less accurate."):
+            pass
     with card("Test the weather", "whatif", "Doesn't change the real amount.",
               "A rough guide. Only demand reacts: prices and this morning's demand stay as they are, and the range is untested for changed weather."):
         what_if_panel()

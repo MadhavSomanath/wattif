@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from . import features
+from .blend import blend_weight
 from .evidence import KEY, cost, yearly
 from .ingest.fetch import DATA
 from .models import quantile_lgbm
@@ -36,12 +37,6 @@ def inputs(t: pd.DataFrame) -> pd.DataFrame:
     morning = f[f.settlement_period <= features.MORNING_PERIODS].groupby("date").miss.mean()
     f["neso_miss_morning"] = f.date.map(morning.shift(1, freq="D"))
     return f
-
-
-def blend_weight(y: np.ndarray, wattif: np.ndarray, neso: np.ndarray) -> float:
-    """WattIf's share (0 to 1) with the lowest average error."""
-    shares = np.linspace(0, 1, 41)
-    return float(shares[np.argmin([np.mean(np.abs(y - (w * wattif + (1 - w) * neso)) / y) for w in shares])])
 
 
 def run(f: pd.DataFrame, wattif: pd.DataFrame) -> pd.DataFrame:

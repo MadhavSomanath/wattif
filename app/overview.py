@@ -57,6 +57,8 @@ with left.container(border=True, key="card-answer", height="stretch"):
     st.metric("Buying" if day.decided else "WattIf recommends", f"{buy:,.0f} MWh")
     if day.decided and (log.action == "overridden").any():
         st.caption(f"{buy / h.buy.sum() - 1:+.1%} on WattIf: {log.override_reason.dropna().iloc[0]}")
+    if not day.blended:
+        st.caption("NESO's forecast not included")
     st.metric("Likely use", f"{h.low / 1000:.1f}k to {h.high / 1000:.1f}k", help="MWh. 8 in 10 of the 1,000 imagined days land in this range.")
     st.metric("Against last week", f"{buy / h.last_week.sum() - 1:+.1%}")
 with right, card("The day ahead", "shape", info="Line: amount to buy. Shaded: likely use.", height="stretch"):
@@ -64,7 +66,7 @@ with right, card("The day ahead", "shape", info="Line: amount to buy. Shaded: li
 
 recent, acted = errors.iloc[-RECENT:].mean(), live_days[live_days.by.notna()]
 tiles = [("health", f"WattIf error, {RECENT} days", f"{recent.WattIf:.1%}", f"Usually {errors.WattIf.mean():.1%}"),
-         ("neso", f"NESO error, {RECENT} days", f"{recent[NESO]:.1%}", "Also out before 09:00"),
+         ("neso", f"NESO error, {RECENT} days", f"{recent[NESO]:.1%}", "As shown by 09:00"),
          ("bad", "Cost of a bad day", money(costs.WattIf.quantile(0.95)), "1 day in 20 costs more"),
          ("people", "Changed by people", f"{int(acted.changed.sum())} of {len(acted)} days" if len(acted) else "None yet", "Live days only")]
 for col, (name, label, value, note) in zip(st.columns(4), tiles):

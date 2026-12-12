@@ -8,7 +8,7 @@ from wattif import ledger, live
 from wattif.ingest.fetch import DATA
 
 PAGES = "../app/"  # AppTest resolves it against this file
-FILES = [DATA / "processed" / f for f in ("halfhourly.parquet", "backtest.parquet", "scorecard.parquet")]
+FILES = [DATA / "processed" / f for f in ("halfhourly.parquet", "backtest.parquet", "scorecard.parquet", "blend.parquet")]
 pytestmark = pytest.mark.skipif(not all(f.exists() for f in FILES), reason="needs the built table and backtest")
 
 
@@ -22,7 +22,7 @@ def db(tmp_path, monkeypatch):
     con = ledger.connect(ledger.DB)
     ledger.record_decisions(con, pd.DataFrame({
         "settlement_date": date, "settlement_period": range(1, 49), "cq10": 27000.0, "cq50": 30000.0,
-        "cq90": 33000.0, "wattif_p75": 30400.0}), "abc1234", "live")
+        "cq90": 33000.0, "wattif_p75": 30400.0}), "abc1234-blend", "live")
     yield con
     con.close()
 
@@ -84,8 +84,7 @@ def test_shows_an_example_day_before_any_live_run(tmp_path, monkeypatch):
 
 def test_track_record_is_honest_about_neso(db):
     words = said(run("track_record"))
-    assert "NESO, the grid operator, is more accurate" in words
-    assert "too close to call" in words and "blending the two beat NESO alone" in words
+    assert "WattIf was closer than NESO" in words and "too close to call" in words
 
 
 def metrics(at):
@@ -107,3 +106,19 @@ def test_overview_waiting_then_decided(db):
 def test_app_opens_on_the_overview(db):
     at = run("streamlit_app")
     assert at.metric[0].label == "WattIf recommends"
+
+
+def test_decide_shows_both_forecasts_or_says_neso_is_missing(db, tmp_path, monkeypatch):
+    at = run()
+    assert {"NESO", "WattIf alone"} <= metrics(at).keys() and "NESO not included" not in said(at)
+    next(t for t in at.toggle if t.key == "parts").set_value(True).run()
+    assert not at.exception
+    day = ledger.read_log(db)
+    monkeypatch.setattr(ledger, "DB", tmp_path / "alone.db")
+    con = ledger.connect(ledger.DB)
+    ledger.record_decisions(con, pd.DataFrame({
+        "settlement_date": day.target_date, "settlement_period": day.period, "cq10": 27000.0, "cq50": 30000.0,
+        "cq90": 33000.0, "wattif_p75": 30400.0}), "abc1234", "live")
+    con.close()
+    assert "NESO not included" in said(run())
+    assert "NESO's forecast not included" in said(run("overview"))

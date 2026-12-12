@@ -51,7 +51,7 @@ def fan_chart(sim: Simulator, date: str) -> Path:
         ax.fill_between(x, q[1], q[3], color=BLUE, alpha=.3, lw=0, label="50% of tomorrows")
         ax.plot(x, q[2], color=BLUE, lw=2, label="Middle tomorrow")
     a.plot(x, day.y / 1000, color=ORANGE, lw=2, label="What happened")
-    a.plot(x, day.neso / 1000, color=MUTED, lw=1.2, ls="--", label="NESO forecast (09:33, after decision)")
+    a.plot(x, day.neso / 1000, color=MUTED, lw=1.2, ls="--", label="NESO forecast (final version)")
     actual = sim.hist[sim.hist.date == pd.Timestamp(date)].sort_values("settlement_period")
     b.plot(actual.settlement_period, actual.spread, color=ORANGE, lw=1.5, label="What happened")
     a.set(title=f"1,000 tomorrows for {date}: demand", ylabel="National demand (GW)")

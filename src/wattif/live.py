@@ -1,24 +1,27 @@
-"""Phase 8: tomorrow's recommendation, written to the decision log as a live decision.
+"""Tomorrow's recommendation, written to the decision log as a live decision.
 
-Same steps as the backtest, for one day that has not happened: this month's model, calibrated ranges,
-1,000 tomorrows, lowest P75 cost. tests/test_live.py checks it gives the backtest's numbers for a past
+Same steps as the backtest, for one day that has not happened: this month's model, mixed with NESO's
+forecast (blend.py), calibrated ranges, 1,000 tomorrows, lowest P75 cost. Without NESO's forecast it is WattIf alone. tests/test_live.py checks it gives the backtest's numbers for a past
 day when everything unknown at 09:00 on D-1 is blanked out.
 
-Run between 08:00 UK (when demand up to 08:00 is published) and the 09:00 decision.
+Start between 08:00 UK (when demand up to 08:00 is published) and 08:50. It waits for NESO's forecast, out at
+08:45, until 08:55 at the latest.
 """
 import copy
 import datetime as dt
 import pickle
+import time
 from contextlib import closing
 from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
 
-from . import features, ledger
+from . import blend, features, ledger
 from .backtest import TRAIN_START, calibrate
 from .decide import SHARE, choose
-from .ingest import pull
+from .ingest import elexon, pull
+from .ingest.calendar import settlement_calendar
 from .ingest.fetch import DATA
 from .models import quantile_lgbm
 from .simulate import CQ, Simulator
@@ -27,6 +30,8 @@ from .table import build
 UK = ZoneInfo("Europe/London")
 HISTORY_DAYS = 70  # enough for every look-back: 28-day level and capacity, 4 weeks back, plus the D-1 morning
 TABLE = DATA / "processed" / "live.parquet"  # the table behind the latest live recommendation, for the dashboard
+BLENDED = "-blend"  # ends the model version of a recommendation that used NESO's forecast
+GIVE_UP = dt.time(8, 55)  # UK; leaves five minutes to decide
 STALE_DAYS = 7  # how far behind the calibration window the backtest may be
 
 
@@ -111,6 +116,19 @@ def what_if(t: pd.DataFrame, date: str, temp: float = 0, sun: float = 0, wind: f
     return t
 
 
+def wait_for_neso(date: str) -> bool:
+    """Whether NESO's forecast covers all of `date`, asking again every 20 seconds until GIVE_UP."""
+    periods = len(settlement_calendar(date, date))
+    while True:
+        if (elexon.load_neso_forecast().settlement_date == date).sum() == periods:
+            return True
+        if dt.datetime.now(UK).time() >= GIVE_UP:
+            return False
+        print("waiting for NESO's forecast (out at 08:45 UK) ...", flush=True)
+        time.sleep(20)
+        elexon.pull_neso_forecast(date)
+
+
 def main() -> None:
     date = (uk_today() + dt.timedelta(days=1)).isoformat()
     with closing(ledger.connect()) as con:
@@ -118,20 +136,27 @@ def main() -> None:
             raise SystemExit(f"{date} already has a live recommendation in the log; nothing changed.")
         version = ledger.model_version()
         pull.main()
+        blended = wait_for_neso(date)
         t, _ = build(end=date)
         try:
             bt = pd.read_parquet(DATA / "processed" / "backtest.parquet")
             check_ready(t, bt, date)
         except NotReady as e:
             raise SystemExit(f"No recommendation for {date}: {e}")
-        q, _ = decide_day(simulator(t, bt, date), forecast(t, bt, date, saved_models(t, date, version)))
+        sim, day = simulator(t, bt, date), forecast(t, bt, date, saved_models(t, date, version))
+        if blended:
+            past = blend.history(bt, t)
+            sim, day = blend.simulator(sim, past, t), blend.forecast(day, t, bt, past, date)
+        q, _ = decide_day(sim, day)
         t.to_parquet(TABLE, index=False)
-        ledger.record_decisions(con, q, version, "live")
+        ledger.record_decisions(con, q, version + BLENDED * blended, "live")
         log = ledger.read_log(con)
     log = log[(log["mode"] == "live") & (log.target_date == date)]
     made = dt.datetime.now(UK)
     print(f"\nTomorrow, {date}: buy {log.recommended_q.sum():,.0f} MWh in total "
           f"(middle forecast {log.forecast_p50.sum():,.0f} MWh), at a {SHARE:.0%} share of national demand.")
+    print(f"Made from {1 - q.share.iloc[0]:.0%} NESO and {q.share.iloc[0]:.0%} WattIf." if blended
+          else "NESO's forecast was not out in time, so this is WattIf alone, which has been less accurate.")
     print(f"Logged {len(log)} half-hours at {made:%H:%M} UK, {'before' if made.hour < 9 else 'AFTER'} the 09:00 decision time.\n")
     print(log[["period", "forecast_p10", "forecast_p50", "forecast_p90", "recommended_q"]].round(1).to_string(index=False))
 

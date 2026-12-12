@@ -20,6 +20,7 @@ wattif-backtest = "wattif.backtest:main"
 wattif-simulate = "wattif.simulate:main"
 wattif-decide = "wattif.decision_report:main"
 wattif-log = "wattif.ledger:main"
+wattif-blend = "wattif.blend:main"
 wattif-evidence = "wattif.evidence:main"
 wattif-tomorrow = "wattif.live:main"
 

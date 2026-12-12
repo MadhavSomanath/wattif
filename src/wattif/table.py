@@ -41,6 +41,7 @@ def build(end: str | None = None) -> tuple[pd.DataFrame, dict[str, list[str]]]:
         "elexon_system_prices": elexon.load_system_prices(),
         "elexon_market_index": elexon.load_market_index(),
         "elexon_recent_demand": elexon.load_recent_demand(),
+        "elexon_neso_forecast": elexon.load_neso_forecast(),
     }
     for name, df in sources.items():
         df, dropped[name] = clean_days(df, cal)

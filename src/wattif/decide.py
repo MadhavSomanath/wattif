@@ -20,7 +20,7 @@ RULES = {
     "wattif_p75": "WattIf (lowest P75 cost)",
     "wattif_median": "WattIf middle forecast",
     "wattif_expected": "WattIf lowest expected cost",
-    "neso": "NESO forecast (09:33, after decision)",
+    "neso": "NESO forecast (final version)",
     "last_week": "Last week",
     "avg_4_weeks": "4-week average",
 }

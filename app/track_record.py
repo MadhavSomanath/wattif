@@ -6,7 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from wattif.ui import (BLUE, GRAY, MWH, NESO, ORANGE, PROCESSED, STAND_INS, bars, card, clock, hover, money, nice,
+from wattif.ui import (BLUE, GRAY, MWH, NESO, ORANGE, STAND_INS, bars, card, clock, hover, money, nice,
                        past_results, percent)
 
 
@@ -30,7 +30,7 @@ def track_record(errors: pd.DataFrame, costs: pd.DataFrame, gap: tuple[float, fl
     left, right = st.columns(2, gap="large")
     left.markdown("**How far off, on average**")
     left.altair_chart(bars(errors.mean(), percent, "Average error"), width="stretch")
-    left.caption(f"NESO, the grid operator, is more accurate: WattIf was closer on {(errors.WattIf < errors[NESO]).mean():.0%} of days.")
+    left.caption(f"WattIf was closer than NESO, the grid operator, on {(errors.WattIf < errors[NESO]).mean():.0%} of days.")
     right.markdown("**What being wrong cost per year**")
     right.altair_chart(bars(costs.sum() * 365 / len(costs), money, "Cost per year"), width="stretch")
     if gap[0] < 0 < gap[1]:
@@ -38,15 +38,7 @@ def track_record(errors: pd.DataFrame, costs: pd.DataFrame, gap: tuple[float, fl
                       "Cost also depends on luck with prices, so trust the error more.")
     else:
         right.caption(f"WattIf against NESO: between {money(gap[0])} and {money(gap[1])} saved.")
-    st.markdown("**So why use it?** Not instead of NESO's forecast, but with it: in tests, blending the two beat NESO alone. "
-                "Today's recommendation does not use the blend yet.")
-
-
-@st.cache_data
-def ranges() -> pd.DataFrame:
-    """WattIf's likely range for every past half-hour."""
-    bt = pd.read_parquet(PROCESSED / "backtest.parquet", columns=["settlement_date", "settlement_period", "weather", "cq10", "cq90"])
-    return bt[bt.weather == "forecast"].drop(columns=["weather"])
+    st.caption("WattIf mixes its own forecast with the one NESO shows by 09:00. \"WattIf without NESO\" is what it would do alone.")
 
 
 def past_day(r: pd.DataFrame, errors: pd.DataFrame, costs: pd.DataFrame) -> None:
@@ -66,8 +58,7 @@ def past_day(r: pd.DataFrame, errors: pd.DataFrame, costs: pd.DataFrame) -> None
     ours, theirs = errors.loc[date, "WattIf"], errors.loc[date, NESO]
     st.markdown(f"**{nice(date)}: {'WattIf' if ours < theirs else 'NESO'} was closer.** WattIf was off by {ours:.1%}, NESO by {theirs:.1%}.")
     d = r[r.settlement_date == date].rename(columns={"settlement_period": "period"}).merge(clock(date), on="period")
-    d = d.merge(ranges()[lambda x: x.settlement_date == date].rename(columns={"settlement_period": "period"}), on="period")
-    d = d.assign(**{n: d[k] * MWH for n, k in [("actual", "y"), ("wattif", "cq50"), ("neso_q", "neso"), ("p10", "cq10"), ("p90", "cq90")]})
+    d = d.assign(**{n: d[k] * MWH for n, k in [("actual", "y"), ("wattif", "blend"), ("neso_q", "neso"), ("p10", "low"), ("p90", "high")]})
     left, right = st.columns([3, 2], gap="large")
     left.altair_chart(day_chart(d, {"actual": ("What people used", ORANGE), "wattif": ("WattIf", BLUE), "neso_q": ("NESO", GRAY)}), width="stretch")
     left.caption("Shaded: the range WattIf thought likely. Lines are the forecasts, before any buying rule.")

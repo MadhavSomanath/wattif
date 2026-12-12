@@ -90,7 +90,7 @@ def metrics(p: pd.DataFrame) -> pd.DataFrame:
     y = p["y"].to_numpy()
     rows = []
     for name, col in [("Last week", "last_week"), ("4-week average", "avg_4_weeks"),
-                      ("NESO day-ahead (published after 09:00)", "neso"), ("WattIf raw (P50)", "q50"),
+                      ("NESO day-ahead (final version)", "neso"), ("WattIf raw (P50)", "q50"),
                       ("WattIf calibrated (P50)", "cq50")]:
         err = np.abs(y - p[col].to_numpy())
         rows.append({"Method": name, "MAE (MW)": err.mean(), "MAPE (%)": 100 * np.mean(err / y)})
@@ -118,7 +118,7 @@ def report(p: pd.DataFrame) -> str:
     np_same = p[(p.weather == "near_perfect") & p.settlement_date.between(lo, hi)]
     np_early = p[(p.weather == "near_perfect") & (p.settlement_date < lo)]
     by_year = fc.assign(year=fc.settlement_date.str[:4]).groupby("year").apply(
-        lambda g: metrics(g).loc[["NESO day-ahead (published after 09:00)", "WattIf calibrated (P50)"], "MAPE (%)"])
+        lambda g: metrics(g).loc[["NESO day-ahead (final version)", "WattIf calibrated (P50)"], "MAPE (%)"])
     by_year.columns = ["NESO MAPE (%)", "WattIf calibrated P50 MAPE (%)"]
     by_year.index.name = "Year"
     return "\n".join([
@@ -137,8 +137,7 @@ def report(p: pd.DataFrame) -> str:
         "", "No archived forecasts exist before 2024-03, so this run is optimistic.", "",
         _table(metrics(np_early)), "",
         "Notes:",
-        "- NESO's forecast is published at about 09:33 on D-1, after the 09:00 decision, so it uses more "
-        "information than WattIf. It is the bar to match.",
+        "- NESO's forecast is shown in its final version. Most of it is public by 08:45 on D-1, before the 09:00 decision; see blend.md.",
         "- Pinball loss is averaged over the quantiles 0.05, 0.1, 0.25, 0.5, 0.75, 0.9 and 0.95.",
         "- Nominal coverage is 80% for P10–P90 and 90% for P05–P95.",
         f"- Calibrated: each quantile is shifted by how it missed over the previous {CAL_DAYS} days of "

@@ -7,6 +7,6 @@ def baselines(f: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({
         "last_week": f["last_week"],
         "avg_4_weeks": f["avg_4_weeks"],
-        # Published about 09:33 on D-1, after the 09:00 decision: an outside benchmark (A2).
+        # The final version. The one public by 09:00 on D-1 is `neso_0900` (see blend.py).
         "neso": f["neso_forecast"],
     }, index=f.index)

@@ -8,13 +8,13 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from . import evidence, ledger, live
+from . import blend, evidence, ledger, live
 from .decide import SHARE
 from .ingest.calendar import settlement_calendar
 from .ingest.fetch import DATA
 from .live import UK
 
-BLUE, ORANGE, GRAY, INK, CARD = "#4c9aff", "#e07b3c", "#9aa4b0", "#e8ecf1", "#1a2028"  # the theme is in .streamlit/config.toml
+BLUE, ORANGE, GRAY, INK, CARD, TEAL, PINK = "#4c9aff", "#e07b3c", "#9aa4b0", "#e8ecf1", "#1a2028", "#2bb59a", "#d36ba6"  # the theme is in .streamlit/config.toml
 NESO = "NESO's forecast"
 MWH = 0.5 * SHARE  # national MW to the supplier's MWh per half-hour
 PROCESSED = DATA / "processed"
@@ -66,18 +66,27 @@ def live_log() -> pd.DataFrame:
 
 
 @st.cache_resource(show_spinner="Getting the model ready. The first time each month takes about a minute.")
-def world(date: str, version: str, source: str, modified: float):
+def world(date: str, version: str, source: str, modified: float, blended: bool):
     """Everything needed to imagine `date`. `modified` refreshes it when the table behind it changes."""
     t, bt = pd.read_parquet(source), pd.read_parquet(PROCESSED / "backtest.parquet")
-    return t, bt, live.saved_models(t, date, version), live.simulator(t, bt, date)
+    sim, past = live.simulator(t, bt, date), None
+    if blended:
+        past = blend.history(bt, t)
+        sim = blend.simulator(sim, past, t)
+    return t, bt, live.saved_models(t, date, version), sim, past
 
 
 @st.cache_data(max_entries=200, show_spinner=False)
-def imagine(date: str, version: str, source: str, modified: float, temp: int, sun: int, wind: int) -> tuple[pd.DataFrame, np.ndarray]:
+def imagine(date: str, version: str, source: str, modified: float, blended: bool, temp: int, sun: int, wind: int) -> tuple[pd.DataFrame, np.ndarray]:
     """The forecast, purchase and 1,000 paths for `date` under changed weather, in the supplier's MWh."""
-    t, bt, models, sim = world(date, version, source, modified)
-    day, paths = live.decide_day(sim, live.forecast(live.what_if(t, date, temp, sun / 100, wind / 100), bt, date, models))
-    return pd.DataFrame({"period": day.settlement_period, "middle": day.cq50 * MWH, "buy": day.wattif_p75 * MWH}), paths * MWH
+    t, bt, models, sim, past = world(date, version, source, modified, blended)
+    alone = live.forecast(live.what_if(t, date, temp, sun / 100, wind / 100), bt, date, models)
+    real = live.forecast(t, bt, date, models).cq50.to_numpy() if blended else None
+    day, paths = live.decide_day(sim, blend.forecast(alone, t, bt, past, date, real) if blended else alone)
+    out = pd.DataFrame({"period": day.settlement_period, "middle": day.cq50 * MWH, "buy": day.wattif_p75 * MWH})
+    if blended:
+        out = out.assign(alone=alone.cq50.to_numpy() * MWH, neso=day.neso_0900 * MWH, share=day.share)
+    return out, paths * MWH
 
 
 def live_decisions() -> pd.DataFrame:
@@ -107,6 +116,11 @@ class Day(NamedTuple):
     def decided(self) -> bool:
         return self.log.action.notna().any()
 
+    @property
+    def blended(self) -> bool:
+        """Whether NESO's forecast is part of this recommendation."""
+        return self.key[-1]
+
 
 def current_day() -> Day:
     built = [PROCESSED / f for f in ("halfhourly.parquet", "backtest.parquet")]
@@ -129,7 +143,11 @@ def current_day() -> Day:
         st.info(f"This is an example day, {nice(date)}. Tomorrow appears here after `uv run wattif-tomorrow` (08:00 to 09:00 UK time).")
     elif date <= live.uk_today().isoformat():
         st.warning(f"This is the latest recommendation, {nice(date)}. Tomorrow appears here after `uv run wattif-tomorrow` (08:00 to 09:00 UK time).")
-    return Day(date, log, (date, version, str(source), source.stat().st_mtime))
+    if log.empty:
+        blended = pd.read_parquet(source, columns=["settlement_date", "neso_0900"])[lambda x: x.settlement_date == date].neso_0900.notna().all()
+    else:
+        blended = log.model_version.iloc[0].endswith(live.BLENDED)
+    return Day(date, log, (date, version, str(source), source.stat().st_mtime, bool(blended)))
 
 
 class Headline(NamedTuple):
@@ -164,14 +182,14 @@ def history(modified: float) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, 
     daily = lambda f: pd.DataFrame({n: f(*cols) for n, cols in evidence.METHODS.items()}).groupby(r.settlement_date)
     errors = daily(lambda forecast, _: evidence.error(r, r[forecast])).mean()
     costs = daily(lambda _, buy: evidence.cost(r, r[buy])).sum()
-    saving = evidence.cost(r, r.neso) - evidence.cost(r, r.wattif_p75)
+    saving = evidence.cost(r, r.neso) - evidence.cost(r, r.blend_buy)
     return r, errors, costs, evidence.yearly_range(saving, r.settlement_date)
 
 
 def past_results():
     """history(), or a note on how to make it."""
     if not evidence.OUT.exists():
-        st.info("No past results yet. Run `uv run wattif-decide` and then `uv run wattif-evidence`.")
+        st.info("No past results yet. Run `uv run wattif-decide`, `wattif-blend` and then `wattif-evidence`.")
         st.stop()
     return history(evidence.OUT.stat().st_mtime)
 

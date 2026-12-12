@@ -11,14 +11,14 @@ Cost is measured against perfect foresight: (imbalance price − MID) × (demand
 | WattIf (lowest P75 cost) | 2.69 | 0.97 | 193.73 | 7.01 | 21.36 | 105.98 |
 | WattIf middle forecast | 3.13 | 1.13 | 225.41 | 6.94 | 20.64 | 0.00 |
 | WattIf lowest expected cost | 3.99 | 1.43 | 286.85 | 10.18 | 33.02 | 233.37 |
-| NESO forecast (09:33, after decision) | 2.46 | 0.89 | 177.02 | 5.63 | 18.11 | 57.54 |
+| NESO forecast (final version) | 2.46 | 0.89 | 177.02 | 5.63 | 18.11 | 57.54 |
 | Last week | 9.46 | 3.40 | 680.44 | 12.48 | 44.43 | 41.43 |
 | 4-week average | 9.00 | 3.24 | 647.22 | 13.61 | 46.99 | -1.00 |
 
 - WattIf's P75 rule costs £0.97m a year at 5% share (£194k per 1% share).
 - Against buying the middle forecast it saves £0.16m a year; against the 4-week average £2.27m; against last week £2.43m.
 - The 4-week average and last week are plain look-backs that include holidays. See evidence.md for fairer versions, forecast error, and how uncertain every one of these savings is.
-- NESO's forecast, published after the 09:00 decision, costs £0.89m. It remains the bar.
+- NESO's forecast (final version) costs £0.89m. It remains the bar.
 - Guardrail (brief): WattIf's worst-5% day must be no worse than NESO's. Not met: £21.4k against £18.1k.
 - Lowest expected cost always buys at an edge of the forecast range (cost is linear in the purchase under single pricing), so it bets on the price direction. It costs the most of the WattIf rules.
 
@@ -33,7 +33,7 @@ The costliest day for WattIf was 2025-01-08: 31% of its total cost in one day. W
 | WattIf (lowest P75 cost) | 0.67 |
 | WattIf middle forecast | 0.76 |
 | WattIf lowest expected cost | 0.98 |
-| NESO forecast (09:33, after decision) | 0.79 |
+| NESO forecast (final version) | 0.79 |
 | Last week | 1.47 |
 | 4-week average | 1.70 |
 
