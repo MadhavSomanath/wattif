@@ -6,7 +6,7 @@ Supplier = 5% of national demand (stand-in for a real portfolio). Day-ahead pric
 
 ## Replay of the backtest
 
-Model version `24baaab`, 2024-03-01 to 2026-12-10. Nobody approved these decisions at the time: each one is logged as accepted, by `replay (no person)`, with the time it was really written. So the 0% override rate below shows the sum works, not how analysts behave.
+Model version `b2245de`, 2024-03-01 to 2026-12-10. Nobody approved these decisions at the time: each one is logged as accepted, by `replay (no person)`, with the time it was really written. So the 0% override rate below shows the sum works, not how analysts behave.
 
 | | |
 |---|---|
