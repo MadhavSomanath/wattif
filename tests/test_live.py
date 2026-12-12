@@ -30,7 +30,8 @@ def past_day():
 
 def test_live_matches_backtest(past_day):
     t, bt, seen, date = past_day
-    got = live.recommend(seen, bt, date)
+    live.check_ready(seen, bt, date)
+    got, _ = live.decide_day(live.simulator(seen, bt, date), live.forecast(seen, bt, date, live.month_models(seen, date)))
     day, demand, spread = Simulator(bt, t).day(date)
     pd.testing.assert_frame_equal(got[CQ].reset_index(drop=True), day[CQ].reset_index(drop=True))
     assert got.wattif_p75.to_numpy() == pytest.approx(choose(day, demand, spread)["wattif_p75"])
@@ -47,3 +48,13 @@ def test_refuses_when_not_ready(past_day):
         live.check_ready(seen.assign(temp_c_d2=None), bt, date)
     with pytest.raises(live.NotReady, match="too old"):
         live.check_ready(seen, bt[bt.settlement_date < "2026-10-01"], date)
+
+
+def test_what_if_moves_demand_the_right_way(past_day):
+    t, bt, _, date = past_day
+    models = live.month_models(t, date)
+    total = lambda **change: live.forecast(live.what_if(t, date, **change), bt, date, models).cq50.sum()
+    base = total()
+    assert total(temp=-5) > base * 1.02  # winter day: colder means more demand
+    assert total(sun=0.5) < base < total(sun=-0.5)  # rooftop solar lowers what the grid must supply
+    assert total(wind=0.5) < base < total(wind=-0.5)

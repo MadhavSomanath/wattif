@@ -6,10 +6,13 @@ day when everything unknown at 09:00 on D-1 is blanked out.
 
 Run between 08:00 UK (when demand up to 08:00 is published) and the 09:00 decision.
 """
+import copy
 import datetime as dt
+import pickle
 from contextlib import closing
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 
 from . import features, ledger
@@ -22,7 +25,13 @@ from .simulate import CQ, Simulator
 from .table import build
 
 UK = ZoneInfo("Europe/London")
+HISTORY_DAYS = 70  # enough for every look-back: 28-day level and capacity, 4 weeks back, plus the D-1 morning
+TABLE = DATA / "processed" / "live.parquet"  # the table behind the latest live recommendation, for the dashboard
 STALE_DAYS = 7  # how far behind the calibration window the backtest may be
+
+
+def uk_today() -> dt.date:
+    return dt.datetime.now(UK).date()
 
 
 class NotReady(Exception):
@@ -49,40 +58,61 @@ def check_ready(t: pd.DataFrame, bt: pd.DataFrame, date: str) -> None:
                        "Run wattif-build and wattif-backtest.")
 
 
-def forecast(t: pd.DataFrame, bt: pd.DataFrame, date: str) -> pd.DataFrame:
-    """Calibrated quantiles for `date`, one row per half-hour, in the backtest's format.
+def month_models(t: pd.DataFrame, date: str) -> dict:
+    """The quantile models for `date`'s month, trained on the same rows as backtest.run."""
+    month = pd.Timestamp(date).to_period("M").start_time
+    f = features.build(t, forecast_weather=False)
+    ok = f[features.FEATURES].notna().all(axis=1) & f["ratio"].notna()
+    # up to the day before the month's first decision
+    train = f[ok & (f["date"] >= TRAIN_START) & (f["date"] < month - pd.Timedelta(days=1))]
+    return quantile_lgbm.fit(train[features.FEATURES], train["ratio"])
 
-    shortcut: trains from scratch on every run (about 30 s); save the month's model if it runs more than daily.
-    """
+
+def saved_models(t: pd.DataFrame, date: str, version: str) -> dict:
+    """month_models, trained once per month and model version (about 30 s), then read from disk."""
+    path = DATA / "processed" / f"models-{date[:7]}-{version}.pkl"
+    if not path.exists():
+        path.write_bytes(pickle.dumps(month_models(t, date)))
+    return pickle.loads(path.read_bytes())
+
+
+def forecast(t: pd.DataFrame, bt: pd.DataFrame, date: str, models: dict) -> pd.DataFrame:
+    """Calibrated quantiles for `date`, one row per half-hour, in the backtest's format."""
     d = pd.Timestamp(date)
-    month = d.to_period("M").start_time
-    actual = features.build(t, forecast_weather=False)
-    # same training rows as backtest.run: up to the day before the month's first decision
-    ok = actual[features.FEATURES].notna().all(axis=1) & actual["ratio"].notna()
-    train = actual[ok & (actual["date"] >= TRAIN_START) & (actual["date"] < month - pd.Timedelta(days=1))]
-    models = quantile_lgbm.fit(train[features.FEATURES], train["ratio"])
-    f = features.build(t, forecast_weather=True)
+    recent = t[t.settlement_date >= str((d - pd.Timedelta(days=HISTORY_DAYS)).date())].reset_index(drop=True)
+    f = features.build(recent, forecast_weather=True)
     rows = f[f["date"] == d]
     new = pd.concat([rows[["settlement_date", "settlement_period"]],
                      quantile_lgbm.predict(models, rows[features.FEATURES], rows["level"])], axis=1).assign(weather="forecast")
-    past = bt[(bt.weather == "near_perfect") & (bt.settlement_date < date)].drop(columns=CQ)
-    both = calibrate(pd.concat([past[pd.to_datetime(past.settlement_date) >= month - pd.Timedelta(days=120)], new],
-                               ignore_index=True))
+    since = str((d.to_period("M").start_time - pd.Timedelta(days=120)).date())
+    past = bt[(bt.weather == "near_perfect") & (bt.settlement_date < date) & (bt.settlement_date >= since)].drop(columns=CQ)
+    both = calibrate(pd.concat([past, new], ignore_index=True))
     return both[both.weather == "forecast"].reset_index(drop=True)
 
 
-def recommend(t: pd.DataFrame, bt: pd.DataFrame, date: str) -> pd.DataFrame:
-    """The forecast plus the purchase WattIf recommends (`wattif_p75`), in national MW."""
-    check_ready(t, bt, date)
-    day = forecast(t, bt, date)
-    past = bt[(bt.weather == "near_perfect") & (bt.settlement_date < date)]
-    rows, demand, spread = Simulator(pd.concat([past, day], ignore_index=True), t).day(date)
-    return rows.assign(wattif_p75=choose(rows, demand, spread)["wattif_p75"])
+def simulator(t: pd.DataFrame, bt: pd.DataFrame, date: str) -> Simulator:
+    return Simulator(bt[(bt.weather == "near_perfect") & (bt.settlement_date < date)], t)
+
+
+def decide_day(sim: Simulator, day: pd.DataFrame) -> tuple[pd.DataFrame, np.ndarray]:
+    """One day's forecast with the recommended purchase (`wattif_p75`), and its 1,000 demand paths. National MW."""
+    sim = copy.copy(sim)
+    sim.bt = day
+    rows, demand, spread = sim.day(day.settlement_date.iloc[0])
+    return rows.assign(wattif_p75=choose(rows, demand, spread)["wattif_p75"]), demand
+
+
+def what_if(t: pd.DataFrame, date: str, temp: float = 0, sun: float = 0, wind: float = 0) -> pd.DataFrame:
+    """The table with `date`'s weather forecast changed: degrees C added, sunshine and wind by a share (0.5 = +50%)."""
+    t, rows = t.copy(), t.settlement_date == date
+    t.loc[rows, "temp_c_d2"] += temp
+    t.loc[rows, "solar_wm2_d2"] *= 1 + sun
+    t.loc[rows, "wind_kmh_d2"] *= 1 + wind
+    return t
 
 
 def main() -> None:
-    now = dt.datetime.now(UK)
-    date = (now.date() + dt.timedelta(days=1)).isoformat()
+    date = (uk_today() + dt.timedelta(days=1)).isoformat()
     with closing(ledger.connect()) as con:
         if con.execute("SELECT 1 FROM decisions WHERE mode = 'live' AND target_date = ? LIMIT 1", (date,)).fetchone():
             raise SystemExit(f"{date} already has a live recommendation in the log; nothing changed.")
@@ -90,9 +120,12 @@ def main() -> None:
         pull.main()
         t, _ = build(end=date)
         try:
-            q = recommend(t, pd.read_parquet(DATA / "processed" / "backtest.parquet"), date)
+            bt = pd.read_parquet(DATA / "processed" / "backtest.parquet")
+            check_ready(t, bt, date)
         except NotReady as e:
             raise SystemExit(f"No recommendation for {date}: {e}")
+        q, _ = decide_day(simulator(t, bt, date), forecast(t, bt, date, saved_models(t, date, version)))
+        t.to_parquet(TABLE, index=False)
         ledger.record_decisions(con, q, version, "live")
         log = ledger.read_log(con)
     log = log[(log["mode"] == "live") & (log.target_date == date)]

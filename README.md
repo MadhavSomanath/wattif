@@ -17,7 +17,7 @@ uv run wattif-simulate   # 1,000 tomorrows: coverage check and fan charts
 uv run wattif-decide     # purchases and cost in pounds
 uv run wattif-log        # replay the backtest through data/ledger.db
 uv run wattif-tomorrow   # tomorrow's recommendation, logged; run between 08:00 and 09:00 UK
-uv run streamlit run app/streamlit_app.py   # dashboard: tomorrow, and any past day against NESO
+uv run streamlit run app/streamlit_app.py   # dashboard: tomorrow, what-if weather, and any past day against NESO
 uv run pytest
 ```
 

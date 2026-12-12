@@ -152,7 +152,19 @@ Details: [decision-log.md](decision-log.md). All 48,720 backtest half-hours were
 
 ## Phase 8, part 2: dashboard, first version
 
-`app/streamlit_app.py` has two tabs: tomorrow's purchase with accept or change-a-block, and any past day compared with NESO, last week and the 4-week average.
+`app/streamlit_app.py` is one page in four steps: what we know, 1,000 possible days, what to buy (accept or change a block), and any past day compared with NESO, last week and the 4-week average. A "What if" panel changes the weather forecast and re-runs the model, the 1,000 days and the purchase.
+
+What-if checks, change in forecast demand:
+
+| | 9 Dec 2026 | 8 Jul 2026 |
+|---|---|---|
+| 5 °C colder | +7.1% | −5.4% |
+| 5 °C warmer | −1.0% | +4.5% |
+| Sunshine 50% lower / higher | +0.7% / −0.6% | +6.7% / −2.2% |
+| Wind 50% lower / higher | +4.1% / −3.7% | +0.3% / −1.2% |
+
+- Sliders stop at ±5 °C and ±50%: beyond that the answers flatten or wobble, because the model has seen few such days.
+- Only demand reacts. Prices are drawn from the last year whatever the weather, so a what-if understates how a cold, still day would raise prices.
 
 - WattIf was cheaper than NESO's forecast on 52% of days, than last week on 54% and than the 4-week average on 55%. The yearly gaps come from how big the bad days are, not from how often each method wins.
 - Left out for now: Explain button, stress-test replays, sensitivity table, full log view.
