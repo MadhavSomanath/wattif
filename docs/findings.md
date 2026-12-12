@@ -180,3 +180,12 @@ A reviewer with no part in the build challenged the logic. Its main numbers were
 - **"NESO comes too late" only holds for a 09:00 decision.** NESO publishes at about 09:33; other auctions close at 09:50 and 15:30. Next question: does WattIf with NESO's forecast as an input beat NESO alone?
 - **What-if ranges are rough.** For 9 Dec 2026, a cold snap raises demand but narrows the likely range from 3.1 to 2.6 GW, when an unusual day should be less certain.
 - **The model was tuned on this period.** Live days, from 13 Dec 2026, are the only clean test.
+
+## Dashboard, second version: three pages (12 Dec 2026)
+
+The single page is now three, one per reader. This replaces the layout described under "Phase 8, part 2".
+
+- **Decide** (analyst): the amount, the likely range, the change on last week, the weather, the decision, and a table of 4-hour blocks showing where WattIf is least sure. All half-hours download as CSV.
+- **Overview** (leader): whether the day is decided, by whom and why it was changed, recent forecast error, the cost of a bad day, and a list of live decisions.
+- **Track record** (anyone checking): error and cost against NESO and simple methods, and any past day.
+- The reader roles are assumptions. No analyst or leader has tried it yet.

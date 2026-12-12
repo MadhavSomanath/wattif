@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 from wattif import ledger, live
 from wattif.ingest.fetch import DATA
 
-APP = "../app/streamlit_app.py"  # AppTest resolves it against this file
+PAGES = "../app/"  # AppTest resolves it against this file
 FILES = [DATA / "processed" / f for f in ("halfhourly.parquet", "backtest.parquet", "scorecard.parquet")]
 pytestmark = pytest.mark.skipif(not all(f.exists() for f in FILES), reason="needs the built table and backtest")
 
@@ -27,8 +27,8 @@ def db(tmp_path, monkeypatch):
     con.close()
 
 
-def run():
-    at = AppTest.from_file(APP, default_timeout=120).run()
+def run(page="decide"):
+    at = AppTest.from_file(f"{PAGES}{page}.py", default_timeout=120).run()
     assert not at.exception
     return at
 
@@ -48,7 +48,7 @@ def said(at):
 
 def test_accept(db):
     at = run()
-    assert "recommends buying 36,480 MWh" in said(at)
+    assert at.metric[0].value == "36,480 MWh"
     click(at, "Save decision")
     assert "name" in at.error[0].value and ledger.read_log(db).action.isna().all()
     text(at, "Your name").input("Sam").run()
@@ -71,7 +71,7 @@ def test_what_if_leaves_the_real_decision_alone(db):
     at = run()
     click(at, "Cold snap")
     assert "With this weather" in said(at) and " more**" in said(at)
-    assert "recommends buying 36,480 MWh" in said(at)
+    assert at.metric[0].value == "36,480 MWh"
     click(at, "Reset")
     assert "With this weather" not in said(at)
 
@@ -79,10 +79,30 @@ def test_what_if_leaves_the_real_decision_alone(db):
 def test_shows_an_example_day_before_any_live_run(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "DB", tmp_path / "ledger.db")
     at = run()
-    assert "example day" in at.info[0].value and "Your decision" not in said(at)
+    assert "example day" in at.info[0].value and "can't be decided" in said(at)
 
 
 def test_track_record_is_honest_about_neso(db):
-    words = said(run())
+    words = said(run("track_record"))
     assert "NESO, the grid operator, is more accurate" in words
     assert "too close to call" in words and "use NESO's" in words
+
+
+def metrics(at):
+    return {m.label: m.value for m in at.metric}
+
+
+def test_overview_waiting_then_decided(db):
+    at = run("overview")
+    assert metrics(at)["WattIf recommends"] == "36,480 MWh"
+    assert metrics(at)["Days a person changed the amount"] == "None decided yet"
+    ledger.record_day(db, ledger.read_log(db), "Sam", periods=range(33, 39), change=0.05, reason="cold snap")
+    at = run("overview")
+    assert metrics(at)["Amount to buy"] == "36,708 MWh"  # 36,480 + 5% of 6 x 760
+    assert metrics(at)["Days a person changed the amount"] == "1 of 1"
+    assert "Approved by Sam" in said(at) and "cold snap" in said(at)
+
+
+def test_app_opens_on_the_decide_page(db):
+    at = run("streamlit_app")
+    assert at.metric[0].label == "WattIf says buy"
