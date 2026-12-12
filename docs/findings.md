@@ -152,7 +152,7 @@ Details: [decision-log.md](decision-log.md). All 48,720 backtest half-hours were
 
 ## Phase 8, part 2: dashboard, first version
 
-`app/streamlit_app.py` is one page in four steps: what we know, 1,000 possible days, what to buy (accept or change a block), and any past day compared with NESO, last week and the 4-week average. A "What if" panel changes the weather forecast and re-runs the model, the 1,000 days and the purchase.
+`app/streamlit_app.py` is one dark page, read top to bottom: the amount to buy, how the day could go, your decision (accept or change a block), how WattIf has done, and any past day compared with NESO, last week and the 4-week average. A "What if" panel changes the weather forecast and re-runs the model, the 1,000 days and the purchase.
 
 What-if checks, change in forecast demand:
 

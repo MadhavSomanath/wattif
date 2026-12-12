@@ -43,12 +43,12 @@ def text(at, label):
 
 
 def said(at):
-    return " ".join(m.value for m in at.markdown)
+    return " ".join(m.value for m in [*at.markdown, *at.caption])
 
 
 def test_accept(db):
     at = run()
-    assert "Your decision: buy 36,480 MWh" in said(at)
+    assert "recommends buying 36,480 MWh" in said(at)
     click(at, "Save decision")
     assert "name" in at.error[0].value and ledger.read_log(db).action.isna().all()
     text(at, "Your name").input("Sam").run()
@@ -71,7 +71,7 @@ def test_what_if_leaves_the_real_decision_alone(db):
     at = run()
     click(at, "Cold snap")
     assert "With this weather" in said(at) and " more**" in said(at)
-    assert "Your decision: buy 36,480 MWh" in said(at)
+    assert "recommends buying 36,480 MWh" in said(at)
     click(at, "Reset")
     assert "With this weather" not in said(at)
 
@@ -79,4 +79,4 @@ def test_what_if_leaves_the_real_decision_alone(db):
 def test_shows_an_example_day_before_any_live_run(tmp_path, monkeypatch):
     monkeypatch.setattr(ledger, "DB", tmp_path / "ledger.db")
     at = run()
-    assert "Example day" in at.info[0].value and "Your decision" not in said(at)
+    assert "example day" in at.info[0].value and "Your decision" not in said(at)
