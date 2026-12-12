@@ -133,3 +133,11 @@ Fix: the model's look-backs (same day last week, 4-week average, D-1 morning com
 - The fault was found on this same data, so the gain on 8 Jan is not an independent test.
 - Also tried: leaving holidays out of the 28-day level. It cut the 8 Jan miss only to 1.9 GW and cost £1.02m a year, so it was not adopted.
 - About 2 GW of the 8 Jan miss is still unexplained.
+
+## Phase 7: decision log
+
+Details: [decision-log.md](decision-log.md). All 48,720 backtest half-hours were replayed through an append-only log.
+
+- 1,006 of 1,015 days have every field. The other 9 miss 24 half-hours in total, where a source price, demand or NESO figure is missing.
+- The log's costs match Phase 6 on every shared half-hour (48,684). Its total, £2.70m against £2.69m, includes 12 half-hours Phase 6 leaves out because a baseline is missing.
+- Override rate is 0% because the replay accepts every recommendation. A real rate needs real analysts.
