@@ -110,6 +110,16 @@ def record_actions(con: sqlite3.Connection, ids, action: str, approver: str,
                                          columns=["decision_id", "acted_at", "action", "override_q", "override_reason", "approver"]))
 
 
+def record_day(con: sqlite3.Connection, day: pd.DataFrame, approver: str, periods=(), change: float = 0.0,
+               reason: str | None = None) -> None:
+    """Accept a whole day (rows of the log), except `periods`, whose purchase moves by `change` (0.05 = 5% more)."""
+    over = day.period.isin(list(periods))
+    _insert(con, "actions", pd.DataFrame({
+        "decision_id": day.decision_id, "acted_at": _now(), "action": over.map({True: "overridden", False: "accepted"}),
+        "override_q": (day.recommended_q * (1 + change)).astype(object).where(over, None),
+        "override_reason": pd.Series(reason, index=day.index, dtype=object).where(over, None), "approver": approver}))
+
+
 def record_outcomes(con: sqlite3.Connection, t: pd.DataFrame) -> int:
     """Fill in every decision still without an outcome, from the half-hourly table. Returns how many."""
     due = pd.read_sql("""SELECT decision_id, target_date AS settlement_date, period AS settlement_period, market_share

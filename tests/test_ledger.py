@@ -68,3 +68,18 @@ def test_no_action_after_outcome(log):
     L.record_outcomes(con, ACTUALS)
     with pytest.raises(sqlite3.IntegrityError, match="too late"):
         L.record_actions(con, ids[:1], "accepted", "analyst")
+
+
+def test_accept_day_with_one_block_changed(log):
+    con, ids = log
+    L.record_day(con, L.read_log(con), "analyst", periods=[2, 3], change=0.1, reason="cold snap")
+    r = L.read_log(con)
+    assert r.action.tolist() == ["accepted", "overridden", "overridden", "accepted"]
+    assert r.bought_q.tolist() == pytest.approx([52, 57.2, 57.2, 52])
+
+
+def test_override_without_reason_saves_nothing(log):
+    con, _ = log
+    with pytest.raises(sqlite3.IntegrityError):
+        L.record_day(con, L.read_log(con), "analyst", periods=[4], change=0.1, reason="")
+    assert L.read_log(con).action.isna().all()  # not even the accepted half-hours

@@ -149,3 +149,10 @@ Details: [decision-log.md](decision-log.md). All 48,720 backtest half-hours were
 - With everything unknown at 09:00 on D-1 blanked out, it gives exactly the backtest's ranges and purchases for 9 Dec 2026.
 - NESO's demand file is updated once a day, at 09:15 on 11 Dec 2026, so it cannot supply that morning's demand by 09:00. Elexon publishes the same figures as each half-hour ends. They match NESO's on all 51,600 half-hours from Jan 2024 to 10 Dec 2026, and every figure the model uses was out by 09:00. The backtest therefore stands; the live run reads Elexon.
 - It refuses to recommend if this morning's demand, yesterday's demand or tomorrow's weather forecast is incomplete, or if the backtest is too old to calibrate from.
+
+## Phase 8, part 2: dashboard, first version
+
+`app/streamlit_app.py` has two tabs: tomorrow's purchase with accept or change-a-block, and any past day compared with NESO, last week and the 4-week average.
+
+- WattIf was cheaper than NESO's forecast on 52% of days, than last week on 54% and than the 4-week average on 55%. The yearly gaps come from how big the bad days are, not from how often each method wins.
+- Left out for now: Explain button, stress-test replays, sensitivity table, full log view.
