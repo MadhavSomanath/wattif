@@ -23,3 +23,5 @@ st.navigation([
     st.Page("decide.py", title="Decide", icon=":material/edit_calendar:"),
     st.Page("track_record.py", title="Track record", icon=":material/fact_check:"),
 ], position="top").run()
+st.caption("Supported by National Energy SO Open Data. Contains BMRS data © Elexon Limited copyright and database right 2026. "
+           "[Weather data by Open-Meteo.com](https://open-meteo.com/), adapted ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).")

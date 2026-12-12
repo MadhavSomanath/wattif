@@ -99,7 +99,15 @@ uv run pytest
 
 - **Demand and NESO's forecast:** NESO Open Data and the Elexon Insights API.
 - **Prices:** Elexon. The Market Index price stands in for the day-ahead auction price.
-- **Weather:** Open-Meteo (CC BY 4.0, non-commercial tier).
+- **Weather:** Open-Meteo, free non-commercial tier.
 - **Supplier:** national demand scaled to a 5% share stands in for one supplier's customers.
 
 More detail: [product brief](docs/decision-brief.md) · [evidence](docs/evidence.md) · [how NESO's forecast is mixed in](docs/blend.md) · [data](docs/data-report.md) · [decision log](docs/decision-log.md)
+
+## Credits and licences
+
+- Supported by National Energy SO Open Data, under the [NESO Open Data Licence](https://www.neso.energy/data-portal/neso-open-licence).
+- Contains BMRS data © Elexon Limited copyright and database right 2026.
+- [Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+The source data has been combined and adapted. WattIf is an independent, non-commercial project and isn't endorsed by any of these organisations.
