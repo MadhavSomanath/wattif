@@ -63,7 +63,7 @@ Full tables: [backtest.md](backtest.md). Main window 2024-03 to 2026-12, inputs 
 
 ## Phase 4: 1,000 tomorrows
 
-Details: [simulation.md](simulation.md). The simulated ranges match reality: 77.1% of half-hours fall inside the middle 80% and 87.6% inside the middle 90%, the same as the backtest quantiles. The whole-day average lands inside its middle 80% on 78.2% of days, so the link between half-hours is about right. Simulated and actual mean spread are both about £0.4/MWh.
+Details: [simulation.md](simulation.md). The simulated ranges match reality: 77.4% of half-hours fall inside the middle 80% and 87.7% inside the middle 90%, the same as the backtest quantiles. The whole-day average lands inside its middle 80% on 78.3% of days, so the link between half-hours is about right. Mean spread is £0.3/MWh simulated and £0.4/MWh actual.
 
 ## Phase 5: owner tests
 
@@ -86,11 +86,11 @@ Weak spot: Christmas Day is forecast too high. The 2021–2024 model put 25 Dec 
 
 Details: [decision.md](decision.md). At 5% share, Mar 2024 – Dec 2026, cost against perfect foresight (MID stands in for the day-ahead price):
 
-- WattIf's P75 rule costs £1.05m a year, against £3.24m for the 4-week average, £3.40m for last week and £1.36m for buying WattIf's middle forecast. NESO's forecast, published after the decision, costs £0.89m.
-- Lowest expected cost always buys at an edge of the range, because single pricing makes cost a straight line in the purchase. It cost £2.12m a year, so the P75 rule is the main rule (decided 11 Dec 2026).
-- One day, 8 Jan 2025 (imbalance prices near £2,000/MWh in the evening), is 43% of WattIf's total cost. Without it WattIf costs £0.60m a year against NESO's £0.79m.
-- Guardrail not met: WattIf's worst-5% day costs £20.2k against NESO's £18.1k.
-- Scaling all spreads leaves every decision unchanged; making being short 50% costlier moves the purchase up by about 250 MW nationally and widens the saving over the middle forecast to £1.1m a year.
+- WattIf's P75 rule costs £0.97m a year, against £3.24m for the 4-week average, £3.40m for last week and £1.13m for buying WattIf's middle forecast. NESO's forecast, published after the decision, costs £0.89m.
+- Lowest expected cost always buys at an edge of the range, because single pricing makes cost a straight line in the purchase. It cost £1.43m a year, so the P75 rule is the main rule (decided 11 Dec 2026).
+- One day, 8 Jan 2025 (imbalance price £2,900/MWh in the evening), is 31% of WattIf's total cost. Without it WattIf costs £0.67m a year against NESO's £0.79m.
+- Guardrail not met: WattIf's worst-5% day costs £21.4k against NESO's £18.1k.
+- Scaling all spreads leaves every decision unchanged; making being short 50% costlier moves the purchase up by about 160 MW nationally (to 265 MW above the middle forecast) and widens the saving over the middle forecast to £0.86m a year.
 
 ## Sanity check and fixes (12 Dec 2026)
 
@@ -105,3 +105,31 @@ Details: [decision.md](decision.md). At 5% share, Mar 2024 – Dec 2026, cost ag
 | WattIf P75 cost, per year at 5% | £1.23m | £1.05m |
 | Without 8 Jan 2025: WattIf vs NESO | £0.81m vs £0.79m | £0.60m vs £0.79m |
 | Worst-5% day: WattIf vs NESO | £22.7k vs £18.1k | £20.2k vs £18.1k |
+
+The "After" column is the state before the holiday fix below.
+
+## 8 January 2025 and the holiday fix (12 Dec 2026)
+
+Why the costliest day was missed by 3.8 GW on average:
+
+- "Same day last week" was New Year's Day, about 12 GW lower on average, and the 4-week average included Christmas. Swapping in ordinary December Wednesdays halved the miss in a one-off test.
+- The weather forecast was not the cause: with actual weather the miss was about the same.
+- It recurs: on the 29 ordinary days that fall a week after a holiday, the forecast was 897 MW too low on average (37 MW on other ordinary days).
+
+Fix: the model's look-backs (same day last week, 4-week average, D-1 morning comparison, change in sunshine) now skip bank holidays and 24 Dec–2 Jan and use the last ordinary same weekday. The "Last week" and "4-week average" baselines stay plain look-backs.
+
+| | Before | After |
+|---|---|---|
+| 8 Jan 2025: average miss | 3.8 GW | 2.1 GW |
+| 8 Jan 2025: cost at 5% | £1.26m | £0.83m |
+| Error, week after a holiday (29 days) | 4.3% | 3.6% |
+| Error, all days | 4.1% | 4.1% |
+| WattIf P75 cost, per year at 5% | £1.05m | £0.97m |
+| Without 8 Jan 2025: WattIf vs NESO | £0.60m vs £0.79m | £0.67m vs £0.79m |
+| P75 rule's saving over the middle forecast, per year | £0.31m | £0.16m |
+| Worst-5% day: WattIf vs NESO | £20.2k vs £18.1k | £21.4k vs £18.1k |
+
+- The whole saving comes from 8 Jan 2025. On all other days the fix costs about £0.07m a year more, within chance (90% range from resampling weeks: £0.16m worse to £0.01m better). It was kept because the old comparison was wrong, and because the error falls across the post-holiday days.
+- The fault was found on this same data, so the gain on 8 Jan is not an independent test.
+- Also tried: leaving holidays out of the 28-day level. It cut the 8 Jan miss only to 1.9 GW and cost £1.02m a year, so it was not adopted.
+- About 2 GW of the 8 Jan miss is still unexplained.

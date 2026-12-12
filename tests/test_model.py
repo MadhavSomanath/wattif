@@ -45,6 +45,19 @@ def test_no_future_leakage():
     assert (features.build(t3, forecast_weather=True).loc[rows, "morning_d1"] != before.loc[rows, "morning_d1"]).all()
 
 
+def test_lookbacks_skip_holidays():
+    """A normal day a week after a holiday looks back to the last ordinary same weekday."""
+    t = synthetic()
+    f = features.build(t, forecast_weather=False)
+    demand = t.set_index(["settlement_date", "settlement_period"]).demand_outturn
+    d = f[f.settlement_date == "2024-04-08"]  # Monday after Easter Monday (1 Apr); 25 Mar is ordinary
+    np.testing.assert_allclose(d.lag_7d * d.level, demand["2024-03-25"])
+    np.testing.assert_allclose(d.base_4w * d.level, (demand["2024-03-25"] + demand["2024-03-18"] + demand["2024-03-11"]) / 3)
+    np.testing.assert_allclose(d.last_week, demand["2024-04-01"])  # the baseline stays a plain look-back
+    tue = f[f.settlement_date == "2024-04-09"]  # its D-1 morning is compared with 25 Mar, not 1 Apr
+    np.testing.assert_allclose(tue.morning_change, demand["2024-04-08"][:16].mean() / demand["2024-03-25"][:16].mean())
+
+
 def test_quantiles_ordered_and_cover():
     t = synthetic(200)
     f = features.build(t, forecast_weather=False).dropna(subset=features.FEATURES + ["ratio"])

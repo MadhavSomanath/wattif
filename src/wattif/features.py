@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 WEATHER = ["temp_c", "solar_wm2", "cloud_cover", "wind_kmh"]
+WEEKS_BACK = (7, 14, 21, 28)
 MORNING_PERIODS = 16  # D-1 periods known at 09:00, with an hour to spare
 FEATURES = [
     "settlement_period", "day_of_week", "day_of_year", "is_bank_holiday_ew", "is_christmas_period",
@@ -51,8 +52,20 @@ def build(t: pd.DataFrame, forecast_weather: bool) -> pd.DataFrame:
         return series.reindex(key).to_numpy()
 
     df["lag_2d"] = lag(2)
-    df["lag_7d"] = lag(7)
-    df["base_4w"] = pd.DataFrame({d: lag(d) for d in (7, 14, 21, 28)}).mean(axis=1).to_numpy()
+    # Plain look-backs in MW, holidays included: the naive baselines (P10), not model inputs.
+    df["last_week"] = lag(7)
+    df["avg_4_weeks"] = pd.DataFrame({d: lag(d) for d in WEEKS_BACK}).mean(axis=1).to_numpy()
+
+    # The model's look-backs skip holidays: 8 Jan 2025 was compared with New Year's Day and forecast
+    # 3.8 GW low. lag_7d is the most recent ordinary same weekday, up to 4 weeks back.
+    holiday = df.groupby("date")[["is_bank_holiday_ew", "is_christmas_period"]].max().astype(bool).any(axis=1)
+    ordinary = ~df["date"].map(holiday).to_numpy()
+
+    def last_ordinary(series: pd.Series) -> np.ndarray:
+        return pd.DataFrame({d: lag(d, series.where(ordinary)) for d in WEEKS_BACK}).bfill(axis=1)[7].to_numpy()
+
+    df["lag_7d"] = last_ordinary(by_key)
+    df["base_4w"] = pd.DataFrame({d: lag(d, by_key.where(ordinary)) for d in WEEKS_BACK}).mean(axis=1).to_numpy()
 
     # Level: mean demand over the 28 days ending D-2. The target is demand divided by this, so the
     # model learns shape, not the long-run fall in demand that trees cannot extrapolate (P3).
@@ -62,10 +75,12 @@ def build(t: pd.DataFrame, forecast_weather: bool) -> pd.DataFrame:
     for c in ["lag_2d", "lag_7d", "base_4w"]:
         df[c] = df[c] / df["level"]
 
-    # Morning of D-1 against the same morning a week before it: catches a shift lags of 2+ days miss.
+    # Morning of D-1 against the last ordinary same-weekday morning: catches a shift lags of 2+ days miss.
     morning = df[df["settlement_period"] <= MORNING_PERIODS].groupby("date")["y"].mean()
     df["morning_d1"] = df["date"].map(morning.shift(1, freq="D")) / df["level"]
-    df["morning_change"] = df["date"].map(morning.shift(1, freq="D") / morning.shift(8, freq="D"))
+    ordinary_morning = morning.where(~holiday)
+    before = pd.DataFrame({d: ordinary_morning.shift(d + 1, freq="D") for d in WEEKS_BACK}).bfill(axis=1)[7]
+    df["morning_change"] = df["date"].map(morning.shift(1, freq="D") / before)
 
     for kind in ("solar", "wind"):
         cap = t.groupby("settlement_date")[f"embedded_{kind}_capacity_mw"].max()
@@ -77,11 +92,11 @@ def build(t: pd.DataFrame, forecast_weather: bool) -> pd.DataFrame:
         df[w] = t[s].to_numpy()
     df["temp_day_mean"] = df.groupby("date")["temp_c"].transform("mean")
 
-    # Rough embedded solar output (sunshine x capacity), and its change since the same half-hour
-    # last week. lag_7d carries last week's sunshine inside it; this lets the model net it out.
-    # Last week uses actual weather: ERA5 lags about 5 days, so D-7 is available at 09:00 on D-1.
+    # Rough embedded solar output (sunshine x capacity), and its change since the day
+    # behind lag_7d, which carries that day's sunshine inside it; this lets the model net it out.
+    # That day uses actual weather: ERA5 lags about 5 days, so D-7 is available at 09:00 on D-1.
     solar_actual = pd.Series(t["solar_wm2"].to_numpy(), index=by_key.index)
     df["solar_mw_est"] = df["solar_wm2"] * df["solar_capacity_28d"] / 1000
-    df["solar_change_mw"] = df["solar_mw_est"] - lag(7, solar_actual) * df["solar_capacity_28d"] / 1000
+    df["solar_change_mw"] = df["solar_mw_est"] - last_ordinary(solar_actual) * df["solar_capacity_28d"] / 1000
     df["ratio"] = df["y"] / df["level"]
     return df
