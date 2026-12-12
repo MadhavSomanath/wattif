@@ -4,6 +4,8 @@
 
 WattIf simulates 1,000 ways tomorrow could unfold, half-hour by half-hour. It lets you change the weather to see what would happen, and recommends how much electricity to buy across all of those possible days.
 
+**[Try it on a map of Great Britain](https://madhavsomanath.github.io/wattif/)**: replay a past day, change the weather, and see what really happened.
+
 ![WattIf: possible days unfolding, a cold-snap test, and the recommendation against actual use](docs/figures/wattif.gif)
 
 *An animated walkthrough using WattIf's figures for 9 December 2026, replayed with only the data available that morning.*
@@ -103,6 +105,7 @@ uv run wattif-blend      # mix in NESO's forecast
 uv run wattif-evidence   # accuracy and cost against the alternatives
 uv run wattif-log        # fill the decision log with past days
 uv run wattif-tomorrow   # tomorrow's recommendation; start between 08:00 and 08:50 UK
+uv run wattif-site       # rebuild the public map's saved days in site/
 uv run streamlit run app/streamlit_app.py
 uv run pytest
 ```
@@ -123,5 +126,6 @@ The code is under the [MIT License](LICENSE). The data keeps its own terms:
 - Supported by National Energy SO Open Data, under the [NESO Open Data Licence](https://www.neso.energy/data-portal/neso-open-licence).
 - Contains BMRS data © Elexon Limited copyright and database right 2026.
 - [Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Regional wind on the map by the [Carbon Intensity API](https://carbonintensity.org.uk/), also under CC BY 4.0.
 
 The source data has been combined and adapted. WattIf is an independent, non-commercial project and isn't endorsed by any of these organisations.

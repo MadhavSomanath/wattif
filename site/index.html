@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>WattIf: see tomorrow's electricity before it happens</title>
+<meta name="description" content="Watch a day of electricity in Great Britain unfold on a map, change the weather, and see what really happened.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<main>
+ <section id="sea">
+  <svg id="map" role="img" aria-label="Map of Great Britain"></svg><canvas id="sky" aria-hidden="true"></canvas>
+  <div id="now"><b id="clock"></b><span id="what"></span></div>
+ </section>
+ <section id="panel">
+  <h1>See tomorrow's electricity before it happens</h1>
+  <div id="pick"><label for="date">Choose a day</label><input id="date" type="date"><button id="cold">Coldest</button><button id="hot">Hottest</button><button id="any">Surprise me</button></div>
+  <div id="tabs" role="group" aria-label="What to see"><button data-tab="plan">The day before</button><button data-tab="real">What really happened</button></div>
+  <div id="answer" aria-live="polite"><p id="lead"></p><p id="big"></p><p id="why"></p></div>
+  <div id="weather"><h2>Change the weather</h2><div id="buttons" role="group" aria-label="Weather"></div></div>
+  <figure><svg id="chart" role="img"></svg><figcaption id="key"></figcaption></figure>
+  <div id="time"><button id="play" aria-label="Pause">❚❚</button><input id="slide" type="range" min="0" value="0" aria-label="Time of day"></div>
+  <details><summary>About this</summary><p>WattIf is a small world model of Britain's electricity demand. It plays out the next day 1,000 times, using only what was known by 09:00 the morning before, and suggests how much electricity to buy. It covers Britain as a whole, not each town, and the city lights on the map are an illustration. These are past days, replayed.</p><p>Weather by <a href="https://open-meteo.com/">Open-Meteo.com</a> and regional wind by the <a href="https://carbonintensity.org.uk/">Carbon Intensity API</a>, both CC BY 4.0. Cables: contains BMRS data © Elexon Limited copyright and database right 2026. Supported by National Energy SO Open Data. <a href="https://github.com/MadhavSomanath/wattif">Project on GitHub</a></p></details>
+ </section>
+</main>
+<script src="app.js"></script></body></html>

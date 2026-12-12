@@ -23,6 +23,7 @@ wattif-log = "wattif.ledger:main"
 wattif-blend = "wattif.blend:main"
 wattif-evidence = "wattif.evidence:main"
 wattif-tomorrow = "wattif.live:main"
+wattif-site = "wattif.site:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
