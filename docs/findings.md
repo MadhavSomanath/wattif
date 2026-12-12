@@ -190,3 +190,14 @@ The single page is now three, one per reader. This replaces the layout described
 - **Track record** (anyone checking): error and cost against NESO and simple methods, and any past day.
 - Reworked after two AI reviews, one playing a head of trading and one an analyst. These are not user research.
 - The reader roles are assumptions. No analyst or leader has tried it yet.
+
+## WattIf plus NESO against NESO alone (12 Dec 2026)
+
+Plan, pass mark (set before the run) and full table: [neso-test.md](neso-test.md). 1 Jun 2024 to 10 Dec 2026, 923 days.
+
+- **The blend passed.** About 80% NESO and 20% WattIf cuts average error from 2.75% to 2.62%, about 5% less error (97.5% range of the gain: 0.10 to 0.17 points). It was better in all three years, 27 of 31 months and 66% of days.
+- **The correction model failed** (2.79%). Learning NESO's habits without same-day weather does not help.
+- **WattIf's forecast is what helps.** Blending the 4-week average or last week into NESO the same way gains only 0.01 points.
+- **Bad days improve too:** the worst-5% day's error falls from 5.1% to 4.7%. This was checked after the run, not part of the pass mark.
+- **No proven saving in pounds.** The blend cost £0.04m a year more than NESO, with a range from £0.15m more to £0.04m less; without 8 Jan 2025 it is level.
+- **Limits:** it needs a decision after about 09:33, so it cannot be used for the 09:00 decision. WattIf's inputs were tuned on this period, so live days are still the clean test. The range and buying rule have not been rebuilt around the blend.

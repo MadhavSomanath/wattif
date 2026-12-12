@@ -18,3 +18,21 @@
 - It is also better than NESO in each of 2024, 2025 and 2026.
 
 **If neither passes:** WattIf stays an early estimate with a range, and no more work goes into beating NESO. Pounds are reported but do not decide anything.
+
+## Result
+
+2024-06-01 to 2026-12-10, 923 days. Made by `uv run python -m wattif.neso_test`.
+
+| Method | Average error | Average miss (MW) | 2024 | 2025 | 2026 | Cost per year |
+|---|---|---|---|---|---|---|
+| NESO alone | 2.75% | 687 | 2.36% | 2.69% | 3.06% | £0.87m |
+| WattIf alone | 4.06% | 1,017 | 3.99% | 4.05% | 4.12% | £1.15m |
+| Blend | 2.62% | 653 | 2.29% | 2.56% | 2.89% | £0.91m |
+| Correction | 2.79% | 700 | 2.44% | 2.71% | 3.10% | £0.95m |
+
+| Candidate | Error saved against NESO (points) | 97.5% range | Closer than NESO | Passes |
+|---|---|---|---|---|
+| Blend | +0.13 | +0.10 to +0.17 | 66% of days | Yes |
+| Correction | -0.04 | -0.09 to +0.01 | 48% of days | No |
+
+WattIf's share in the blend ran from 15% to 22%. Costs use a 5% market share and the Market Index price in place of the day-ahead price, and mix forecast quality with luck on prices.

@@ -2,7 +2,7 @@
 
 A day-ahead decision tool for a GB electricity supplier: forecast tomorrow's half-hourly demand as a range, simulate 1,000 possible tomorrows of demand and imbalance prices, and recommend how many MWh to buy for each half-hour. Each recommendation, the action taken and its outcome go into an append-only log. Planned: a plain-words explanation of each result, and a nightly drift check.
 
-Status: live recommendation and a first dashboard work, on this machine only (phase 8 of 10). See [docs/decision-brief.md](docs/decision-brief.md) for the product brief, [docs/data-report.md](docs/data-report.md) for what the data covers, [docs/findings.md](docs/findings.md) for the results, [docs/evidence.md](docs/evidence.md) for how it compares with NESO and simple methods, and [docs/decision-log.md](docs/decision-log.md) for the log.
+Status: live recommendation and a first dashboard work, on this machine only (phase 8 of 10). See [docs/decision-brief.md](docs/decision-brief.md) for the product brief, [docs/data-report.md](docs/data-report.md) for what the data covers, [docs/findings.md](docs/findings.md) for the results, [docs/evidence.md](docs/evidence.md) for how it compares with NESO and simple methods, [docs/neso-test.md](docs/neso-test.md) for WattIf combined with NESO's forecast, and [docs/decision-log.md](docs/decision-log.md) for the log.
 
 ## Run
 
