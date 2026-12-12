@@ -7,22 +7,21 @@ import pandas as pd
 import streamlit as st
 
 from wattif import ledger, live
-from wattif.ui import BLUE, GRAY, INK, MWH, ORANGE, STAND_INS, Day, card, clock, current_day, hover, imagine, nice, world
+from wattif.ui import BLUE, GRAY, INK, ORANGE, STAND_INS, Day, card, clock, current_day, headline, hover, imagine, nice, world
 
 DRAWN = 100  # paths drawn out of the 1,000
 WHAT_IFS = {"Cold snap": (-5, 0, -50), "Bright day": (0, 50, 0), "Mild, windy": (4, 0, 50), "Reset": (0, 0, 0)}
 
 
-def paths_chart(now: pd.DataFrame, paths: np.ndarray, base: pd.DataFrame, last_week: np.ndarray, date: str, changed: bool) -> alt.Chart:
-    """Possible days as thin lines, with the purchase and last week's real use on top."""
+def paths_chart(buy: np.ndarray, paths: np.ndarray, last_week: np.ndarray, date: str, test: np.ndarray | None) -> alt.Chart:
+    """Possible days as thin lines, with the real purchase on top. `test` is the purchase under changed weather."""
     c = clock(date)
     thin = pd.DataFrame(paths[:DRAWN].T, index=c.start).rename_axis("start").melt(ignore_index=False, var_name="path", value_name="MWh").reset_index()
-    names = {"buy": ("What to buy", BLUE), "last_week": ("Used last week", INK)}
-    d = c.merge(now, on="period").assign(low=np.quantile(paths, 0.1, axis=0), high=np.quantile(paths, 0.9, axis=0))
-    d["last_week"] = last_week
-    if changed:
-        names["before"] = ("What to buy with the real forecast", ORANGE)
-        d["before"] = base.buy
+    names = {"buy": ("WattIf recommends", BLUE), "last_week": ("Used last week", INK)}
+    d = c.assign(buy=buy, last_week=last_week, low=np.quantile(paths, 0.1, axis=0), high=np.quantile(paths, 0.9, axis=0))
+    if test is not None:
+        names["test"] = ("Test only", ORANGE)
+        d["test"] = test
     x = alt.X("start:T", title=None, axis=alt.Axis(format="%H:%M", grid=False))
     cloud = alt.Chart(thin).mark_line(strokeWidth=0.7, opacity=0.25, color=GRAY).encode(
         x=x, y=alt.Y("MWh:Q", title="MWh per half-hour", scale=alt.Scale(zero=False)), detail="path:N")
@@ -33,7 +32,7 @@ def paths_chart(now: pd.DataFrame, paths: np.ndarray, base: pd.DataFrame, last_w
         "Line:N", title=None, legend=alt.Legend(orient="top", labelLimit=260),
         scale=alt.Scale(domain=[v[0] for v in names.values()], range=[v[1] for v in names.values()])))
     tips = [(k, v[0]) for k, v in names.items()] + [("low", "Likely range, from"), ("high", "Likely range, to")]
-    return (cloud + line + hover(d, tips)).properties(height=360, background="transparent")
+    return (cloud + line + hover(d, tips)).properties(height=300, background="transparent")
 
 
 def blocks(date: str, buy: np.ndarray, paths: np.ndarray, last_week: np.ndarray) -> pd.DataFrame:
@@ -47,16 +46,27 @@ def blocks(date: str, buy: np.ndarray, paths: np.ndarray, last_week: np.ndarray)
     return pd.DataFrame(rows)
 
 
-def what_if_panel() -> None:
-    st.slider("Temperature (°C)", -5, 5, 0, key="temp", format="%d")
-    st.slider("Sunshine (%)", -50, 50, 0, step=10, key="sun", format="%d")
-    st.slider("Wind (%)", -50, 50, 0, step=10, key="wind", format="%d")
+def unsure_chart(table: pd.DataFrame) -> alt.Chart:
+    """One column per 4-hour block, the least sure one picked out."""
+    d = table.assign(Label=table.unsure.map("±{:.0f}%".format), worst=table.unsure == table.unsure.max())
+    base = alt.Chart(d).encode(x=alt.X("Hours:N", title=None, sort=None, axis=alt.Axis(labelAngle=0, ticks=False, domain=False)),
+                               y=alt.Y("unsure:Q", axis=None, scale=alt.Scale(domain=[0, d.unsure.max() * 1.25])))
+    bar = base.mark_bar(size=44, cornerRadiusEnd=4).encode(
+        color=alt.condition("datum.worst", alt.value(BLUE), alt.value(GRAY)),
+        tooltip=["Hours", alt.Tooltip("Buy (MWh):Q", format=",.0f"), "Likely use (MWh)", alt.Tooltip("Label:N", title="Could be off by")])
+    return (bar + base.mark_text(dy=-9, color=INK).encode(text="Label:N")).properties(height=150, background="transparent")
 
+
+def what_if_panel() -> None:
     def use(values):
         st.session_state.temp, st.session_state.sun, st.session_state.wind = values
     cols = st.columns(2) * 2
     for col, (name, values) in zip(cols, WHAT_IFS.items()):
         col.button(name, on_click=use, args=(values,), width="stretch")
+    with st.expander("Set your own"):
+        st.slider("Temperature (°C)", -5, 5, 0, key="temp", format="%d")
+        st.slider("Sunshine (%)", -50, 50, 0, step=10, key="sun", format="%d")
+        st.slider("Wind (%)", -50, 50, 0, step=10, key="wind", format="%d")
 
 
 def decision(day: Day) -> None:
@@ -94,55 +104,48 @@ def decision(day: Day) -> None:
         with closing(ledger.connect(ledger.DB)) as con:
             ledger.record_day(con, log, who.strip(), periods, change / 100, reason)
         st.rerun()
-    st.caption("Saved to the decision log for good. Nothing is bought.")
+    st.caption("Can't be undone. Nothing is bought.")
 
 
 day = current_day()
-t = world(*day.key)[0]
-base, base_paths = imagine(*day.key, 0, 0, 0)
+h = headline(day)
 change = tuple(st.session_state.get(k, 0) for k in ("temp", "sun", "wind"))
 now, paths = imagine(*day.key, *change)
-buy = base.buy.to_numpy() if day.example else day.log.recommended_q.to_numpy()
-before = str((pd.Timestamp(day.date) - pd.Timedelta(days=7)).date())
-# a clock-change day has 46 or 50 half-hours, so line last week up by period
-last_week = base.period.map(t[t.settlement_date == before].set_index("settlement_period").demand_outturn * MWH).ffill().to_numpy()
-low, high = np.quantile(base_paths.sum(axis=1), [0.1, 0.9])
-temp = {d: t[t.settlement_date == d].temp_c_d2.mean() for d in (day.date, before)}
+t = world(*day.key)[0]
+temp = {d: t[t.settlement_date == d].temp_c_d2.mean() for d in (day.date, h.last_week_date)}
 
 st.title(nice(day.date))
-a, b, c, d = st.columns(4)
-with a.container(border=True, key="card-buy", height="stretch"):
-    st.metric("WattIf says buy", f"{buy.sum():,.0f} MWh")
-with b.container(border=True, key="card-range", height="stretch"):
-    st.metric("People will probably use", f"{low / 1000:.1f}k to {high / 1000:.1f}k", help="MWh. 8 in 10 of the 1,000 imagined days land in this range.")
-with c.container(border=True, key="card-week", height="stretch"):
-    st.metric("Against the same day last week", f"{buy.sum() / last_week.sum() - 1:+.1%}", help=f"People used {last_week.sum():,.0f} MWh on {nice(before)}.")
-with d.container(border=True, key="card-weather", height="stretch"):
-    st.metric("Weather forecast", f"{temp[day.date]:.0f} °C", f"{temp[day.date] - temp[before]:+.0f} °C on last week", delta_color="off", delta_arrow="off")
+tiles = [("buy", "WattIf recommends", f"{h.buy.sum():,.0f} MWh", "Whole day"),
+         ("range", "Likely use", f"{h.low / 1000:.1f}k to {h.high / 1000:.1f}k", "8 in 10 imagined days"),
+         ("week", "Against last week", f"{h.against_last_week:+.1%}", f"{h.last_week.sum():,.0f} MWh used"),
+         ("weather", "Weather forecast", f"{temp[day.date]:.0f} °C", f"{temp[h.last_week_date]:.0f} °C last week")]
+for col, (name, label, value, note) in zip(st.columns(4), tiles):
+    with col.container(border=True, key=f"card-{name}", height="stretch"):
+        st.metric(label, value)
+        st.caption(note)
 
 left, right = st.columns([7, 3])
-with left, card("How the day could go", "paths", f"Each grey line is one possible day. {DRAWN} of the 1,000 are drawn."):
-    if any(change):
-        more = now.buy.sum() - base.buy.sum()
-        st.markdown(f"With this weather, WattIf would buy **{now.buy.sum():,.0f} MWh**: "
-                    f"**{abs(more):,.0f} MWh {'more' if more > 0 else 'less'}** ({more / base.buy.sum():+.1%}).")
-    st.altair_chart(paths_chart(now, paths, base, last_week, day.date, any(change)), width="stretch")
-table = blocks(day.date, buy, base_paths, last_week)
-look = table.loc[table.unsure.idxmax()]
-with left, card("Which hours need a second look?", "blocks", f"WattIf is least sure about {look.Hours}: it could be off by about {look.unsure:.0f}% either way."):
-    st.dataframe(table, hide_index=True, width="stretch", column_config={
-        "Buy (MWh)": st.column_config.NumberColumn(format="%,.0f"),
-        "Against last week": st.column_config.NumberColumn(format="%+.1f%%"),
-        "unsure": st.column_config.ProgressColumn("How unsure", format="±%.1f%%", min_value=0, max_value=max(10.0, float(table.unsure.max())))})
-    final = buy if day.example or not day.decided else day.log.bought_q.to_numpy()
-    out = pd.DataFrame({"date": day.date, "period": base.period, "from": clock(day.date).start.dt.strftime("%H:%M"), "mwh": np.round(final, 1)})
-    st.download_button("Download all half-hours (CSV)", out.to_csv(index=False), f"wattif-{day.date}.csv", "text/csv")
+with left:
+    with card("How the day could go", "paths", info=f"Each grey line is one possible day: {DRAWN} of the 1,000 WattIf imagined."):
+        if any(change):
+            more = now.buy.sum() / h.buy.sum() - 1
+            st.badge(f"Test only: {now.buy.sum():,.0f} MWh ({more:+.1%}). The real amount is still {h.buy.sum():,.0f} MWh.", color="orange", icon=":material/science:")
+        st.altair_chart(paths_chart(h.buy, paths, h.last_week, day.date, now.buy.to_numpy() if any(change) else None), width="stretch")
+    table = blocks(day.date, h.buy, h.paths, h.last_week)
+    with card("Least sure hours", "blocks", info="How far off WattIf could be, either way, in 8 of 10 imagined days."):
+        st.altair_chart(unsure_chart(table), width="stretch")
+        with st.expander("See the numbers"):
+            st.dataframe(table.rename(columns={"unsure": "Could be off by"}), hide_index=True, width="stretch", column_config={
+                "Buy (MWh)": st.column_config.NumberColumn(format="%,.0f"),
+                "Against last week": st.column_config.NumberColumn(format="%+.1f%%"),
+                "Could be off by": st.column_config.NumberColumn(format="±%.1f%%")})
+            final = day.log.bought_q.to_numpy() if day.decided else h.buy
+            out = pd.DataFrame({"date": day.date, "period": now.period, "from": clock(day.date).start.dt.strftime("%H:%M"), "mwh": np.round(final, 1)})
+            st.download_button("Download all half-hours (CSV)", out.to_csv(index=False), f"wattif-{day.date}.csv", "text/csv")
 with right:
     with card("Your decision", "decision"):
         decision(day)
-    with card("What if the weather changes?", "whatif"):
+    with card("Test the weather", "whatif", "Doesn't change the real amount.",
+              "A rough guide. Only demand reacts: prices and this morning's demand stay as they are, and the range is untested for changed weather."):
         what_if_panel()
-        st.caption("A rough guide. Only demand reacts: prices and this morning's demand stay as they are, and the range is untested "
-                   "for changed weather. The real recommendation stays the same.")
-
 st.caption(STAND_INS)

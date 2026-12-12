@@ -70,10 +70,10 @@ def test_change_one_block(db):
 def test_what_if_leaves_the_real_decision_alone(db):
     at = run()
     click(at, "Cold snap")
-    assert "With this weather" in said(at) and " more**" in said(at)
+    assert "Test only:" in said(at) and "real amount is still 36,480 MWh" in said(at)
     assert at.metric[0].value == "36,480 MWh"
     click(at, "Reset")
-    assert "With this weather" not in said(at)
+    assert "Test only:" not in said(at)
 
 
 def test_shows_an_example_day_before_any_live_run(tmp_path, monkeypatch):
@@ -95,14 +95,15 @@ def metrics(at):
 def test_overview_waiting_then_decided(db):
     at = run("overview")
     assert metrics(at)["WattIf recommends"] == "36,480 MWh"
-    assert metrics(at)["Days a person changed the amount"] == "None decided yet"
+    assert metrics(at)["Changed by people"] == "None yet"
+    assert "Awaiting decision" in said(at)
     ledger.record_day(db, ledger.read_log(db), "Sam", periods=range(33, 39), change=0.05, reason="cold snap")
     at = run("overview")
-    assert metrics(at)["Amount to buy"] == "36,708 MWh"  # 36,480 + 5% of 6 x 760
-    assert metrics(at)["Days a person changed the amount"] == "1 of 1"
-    assert "Approved by Sam" in said(at) and "cold snap" in said(at)
+    assert metrics(at)["Buying"] == "36,708 MWh"  # 36,480 + 5% of 6 x 760
+    assert metrics(at)["Changed by people"] == "1 of 1 days"
+    assert "Decided by Sam" in said(at) and "cold snap" in said(at)
 
 
-def test_app_opens_on_the_decide_page(db):
+def test_app_opens_on_the_overview(db):
     at = run("streamlit_app")
-    assert at.metric[0].label == "WattIf says buy"
+    assert at.metric[0].label == "WattIf recommends"

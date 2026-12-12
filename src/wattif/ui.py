@@ -47,10 +47,10 @@ def money(v: float) -> str:
     return f"{'−' if v < 0 else ''}£{abs(v) / 1e6:.2f}m" if abs(v) >= 1e5 else pounds(v)
 
 
-def card(title: str, name: str, note: str = "", **kw):
-    """A titled panel."""
+def card(title: str, name: str, note: str = "", info: str | None = None, **kw):
+    """A titled panel. `note` is always shown; `info` waits behind a question mark."""
     box = st.container(border=True, key=f"card-{name}", **kw)
-    box.markdown(f"#### {title}")
+    box.markdown(f"#### {title}", help=info)
     if note:
         box.caption(note)
     return box
@@ -130,6 +130,31 @@ def current_day() -> Day:
     elif date <= live.uk_today().isoformat():
         st.warning(f"This is the latest recommendation, {nice(date)}. Tomorrow appears here after `uv run wattif-tomorrow` (08:00 to 09:00 UK time).")
     return Day(date, log, (date, version, str(source), source.stat().st_mtime))
+
+
+class Headline(NamedTuple):
+    """The real recommendation for the day on screen, with what puts it in context. MWh."""
+    buy: np.ndarray  # per half-hour, as WattIf recommended it
+    paths: np.ndarray
+    low: float
+    high: float
+    last_week: np.ndarray
+    last_week_date: str
+
+    @property
+    def against_last_week(self) -> float:
+        return self.buy.sum() / self.last_week.sum() - 1
+
+
+def headline(day: Day) -> Headline:
+    t = world(*day.key)[0]
+    base, paths = imagine(*day.key, 0, 0, 0)
+    before = str((pd.Timestamp(day.date) - pd.Timedelta(days=7)).date())
+    # a clock-change day has 46 or 50 half-hours, so line last week up by period
+    used = base.period.map(t[t.settlement_date == before].set_index("settlement_period").demand_outturn * MWH).ffill().to_numpy()
+    buy = base.buy.to_numpy() if day.example else day.log.recommended_q.to_numpy()
+    return Headline(buy, paths, *np.quantile(paths.sum(axis=1), [0.1, 0.9]), used, before)
+
 
 
 @st.cache_data

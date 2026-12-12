@@ -185,7 +185,8 @@ A reviewer with no part in the build challenged the logic. Its main numbers were
 
 The single page is now three, one per reader. This replaces the layout described under "Phase 8, part 2".
 
-- **Decide** (analyst): the amount, the likely range, the change on last week, the weather, the decision, and a table of 4-hour blocks showing where WattIf is least sure. All half-hours download as CSV.
-- **Overview** (leader): whether the day is decided, by whom and why it was changed, recent forecast error, the cost of a bad day, and a list of live decisions.
+- **Overview** (leader, opens first): decided or awaiting decision, the amount, the likely range, the change on last week, recent error for WattIf and NESO, and the cost of a bad day. Decisions are listed once there are any.
+- **Decide** (analyst): the same amount with the 1,000 days, the decision, the least sure hours, and a weather test that is labelled "Test only". All half-hours download as CSV.
 - **Track record** (anyone checking): error and cost against NESO and simple methods, and any past day.
+- Reworked after two AI reviews, one playing a head of trading and one an analyst. These are not user research.
 - The reader roles are assumptions. No analyst or leader has tried it yet.
