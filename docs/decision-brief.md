@@ -1,17 +1,17 @@
 # Decision brief
 
-Status: **Approved by the user, 11 Dec 2026.** Facts are from the live checks in WattIf.md §14.1. Items marked _interviews_ are confirmed or changed in Phase 0.5.
+Status: **Approved 11 Dec 2026, revised 12 Dec 2026.** How analysts work today is taken from public sources and is still to be confirmed with people who do the job.
 
 ## Problem
 A GB supplier buys most of tomorrow's electricity the day before. Any gap between what it bought and what its customers used is settled at the single imbalance price. When the grid is short, that price averaged about £32/MWh above the market index; when long, about £30 below (Apr 2021 to Dec 2026). Short positions tend to land on tight, expensive days, so a wrong guess costs more than its size suggests.
 
 ## User and job
 Short-term trading and forecasting analyst at a mid-sized GB supplier. Each morning they set tomorrow's purchase for 48 half-hours.
-- **Today they:** buy close to a vendor or NESO forecast, adjusted by judgement. _interviews_
+- **Today they:** buy close to a vendor or NESO forecast, adjusted by judgement.
 - **They want:** one recommended number per half-hour, the range behind it, what it costs if wrong, and a reason they can repeat to their manager.
 
 ## Decision
-MWh to buy for each half-hour of D+1, decided by **09:00 UK time on D-1**, ahead of the EPEX day-ahead auction (closes 09:20). _interviews_
+MWh to buy for each half-hour of D+1, decided by **09:00 UK time on D-1**, ahead of the EPEX day-ahead auction (closes 09:20).
 - The model uses only data published before 09:00.
 - NESO's day-ahead forecast, as shown on Elexon by 09:00, is mixed into the recommendation. **Changed 12 Dec 2026:** it was left out at first because it was wrongly thought to come out at 09:33.
 
@@ -23,7 +23,7 @@ MWh to buy for each half-hour of D+1, decided by **09:00 UK time on D-1**, ahead
 ## Baselines
 1. Same half-hour last week.
 2. Average of the same half-hour over the last 4 weeks.
-3. NESO's day-ahead forecast. This one is published after our decision time, so it has more information than WattIf. It is the bar to match, labelled as such.
+3. NESO's day-ahead forecast. Public on Elexon by 09:00, so it is both an input to WattIf and the bar to beat.
 
 ## Guardrails
 - P95 daily cost no worse than the NESO-forecast baseline.
@@ -50,12 +50,11 @@ Intraday trading, long-term hedging, battery dispatch, multiple suppliers, any r
 - **Stand-in price:** results in £ depend on MID behaving like the auction price.
 - **Data quirks:** mislabelled NESO timestamps, a broken clock-change day (2022-10-30), 10 missing price half-hours.
 - **TRIAD:** peak suppression in winters 2021–22 to 2024–25, zero since.
-- Full list: WattIf.md §7 (pitfalls P1 to P15).
 
 ## Rollout
-Shadow (watch only) → suggest (analyst approves or overrides) → decide (automatic within limits). Entry and exit criteria per stage are written in Phase 10.
+Shadow (watch only) → suggest (analyst approves or overrides) → decide (automatic within limits).
 
-## Open questions for interviews (Phase 0.5)
+## Open questions for analysts
 - Is 09:00 on D-1 the real decision time, and which auction do they use?
 - How close to a vendor or NESO forecast do they buy today?
 - What does a bad day cost them, and who notices?
