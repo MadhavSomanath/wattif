@@ -106,6 +106,8 @@ More detail: [product brief](docs/decision-brief.md) · [evidence](docs/evidence
 
 ## Credits and licences
 
+The code is under the [MIT License](LICENSE). The data keeps its own terms:
+
 - Supported by National Energy SO Open Data, under the [NESO Open Data Licence](https://www.neso.energy/data-portal/neso-open-licence).
 - Contains BMRS data © Elexon Limited copyright and database right 2026.
 - [Weather data by Open-Meteo.com](https://open-meteo.com/), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
